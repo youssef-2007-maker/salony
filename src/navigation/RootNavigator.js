@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createAppStack, stackScreenOptions, modalScreenOptions } from './stack';
 import TabNavigator from './TabNavigator';
 import AuthNavigator from './AuthNavigator';
 import BarberNavigator from './BarberNavigator';
@@ -22,7 +22,7 @@ import PaymentSheet from '../screens/PaymentSheet';
 import { useAuth } from '../state/AuthContext';
 import { colors } from '../theme/colors';
 
-const Stack = createNativeStackNavigator();
+const Stack = createAppStack();
 
 function Loading() {
   const [showHint, setShowHint] = useState(false);
@@ -35,8 +35,7 @@ function Loading() {
       <ActivityIndicator color={colors.primary} size="large" />
       {showHint && (
         <Text style={{ color: colors.textMuted, marginTop: 16, textAlign: 'center', lineHeight: 20 }}>
-          Taking a while…{'\n'}
-          Make sure the backend is running: <Text style={{ fontWeight: '700' }}>npm start</Text> inside <Text style={{ fontWeight: '700' }}>backend/</Text>.
+          Taking a while… check your connection.
         </Text>
       )}
     </View>
@@ -54,7 +53,7 @@ export default function RootNavigator() {
   if (role === 'barber') return <BarberNavigator />;
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="Tabs" component={TabNavigator} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="Category" component={CategoryScreen} />
@@ -70,22 +69,22 @@ export default function RootNavigator() {
       <Stack.Screen
         name="LocationPicker"
         component={LocationPickerScreen}
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        options={modalScreenOptions}
       />
       <Stack.Screen
         name="Payment"
         component={PaymentSheet}
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        options={modalScreenOptions}
       />
       <Stack.Screen
         name="Review"
         component={ReviewScreen}
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        options={modalScreenOptions}
       />
       <Stack.Screen
         name="BookingConfirmation"
         component={BookingConfirmationScreen}
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        options={modalScreenOptions}
       />
     </Stack.Navigator>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { withTabTransition } from './tabTransition';
+import { createAppStack, stackScreenOptions, modalScreenOptions } from './stack';
 import { Ionicons } from '@expo/vector-icons';
 import BarberDashboardScreen from '../screens/barber/BarberDashboardScreen';
 import BarberBookingsScreen from '../screens/barber/BarberBookingsScreen';
@@ -21,7 +22,12 @@ import LocationPickerScreen from '../screens/LocationPickerScreen';
 import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
+const Stack = createAppStack();
+const DashboardTab = withTabTransition(BarberDashboardScreen);
+const BookingsTab = withTabTransition(BarberBookingsScreen);
+const InsightsTab = withTabTransition(BarberAnalyticsScreen);
+const GrowTab = withTabTransition(BarberPremiumScreen);
+const ProfileTab = withTabTransition(BarberProfileScreen);
 
 const ICONS = {
   Dashboard: 'speedometer',
@@ -56,18 +62,18 @@ function BarberTabs() {
         ),
       })}
     >
-      <Tab.Screen name="Dashboard" component={BarberDashboardScreen} />
-      <Tab.Screen name="Bookings" component={BarberBookingsScreen} />
-      <Tab.Screen name="Insights" component={BarberAnalyticsScreen} />
-      <Tab.Screen name="Grow" component={BarberPremiumScreen} />
-      <Tab.Screen name="Profile" component={BarberProfileScreen} />
+      <Tab.Screen name="Dashboard" component={DashboardTab} />
+      <Tab.Screen name="Bookings" component={BookingsTab} />
+      <Tab.Screen name="Insights" component={InsightsTab} />
+      <Tab.Screen name="Grow" component={GrowTab} />
+      <Tab.Screen name="Profile" component={ProfileTab} />
     </Tab.Navigator>
   );
 }
 
 export default function BarberNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="BarberTabs" component={BarberTabs} />
       <Stack.Screen name="BarberSalonEdit" component={BarberSalonEditScreen} />
       <Stack.Screen name="BarberPremium" component={BarberPremiumScreen} />
@@ -83,7 +89,7 @@ export default function BarberNavigator() {
       <Stack.Screen
         name="LocationPicker"
         component={LocationPickerScreen}
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        options={modalScreenOptions}
       />
     </Stack.Navigator>
   );

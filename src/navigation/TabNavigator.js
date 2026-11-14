@@ -1,5 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { withTabTransition } from './tabTransition';
 import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from '../screens/HomeScreen';
 import MarketplaceScreen from '../screens/MarketplaceScreen';
@@ -9,6 +10,12 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
+
+const HomeScreenTab = withTabTransition(HomeScreen);
+const MarketplaceScreenTab = withTabTransition(MarketplaceScreen);
+const BookingsScreenTab = withTabTransition(BookingsScreen);
+const RewardsScreenTab = withTabTransition(RewardsScreen);
+const ProfileScreenTab = withTabTransition(ProfileScreen);
 
 const ICONS = {
   Home: 'home',
@@ -43,11 +50,11 @@ export default function TabNavigator() {
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Shop" component={MarketplaceScreen} />
-      <Tab.Screen name="Bookings" component={BookingsScreen} />
-      <Tab.Screen name="Rewards" component={RewardsScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Home" component={HomeScreenTab} />
+      <Tab.Screen name="Shop" component={MarketplaceScreenTab} />
+      <Tab.Screen name="Bookings" component={BookingsScreenTab} />
+      <Tab.Screen name="Rewards" component={RewardsScreenTab} />
+      <Tab.Screen name="Profile" component={ProfileScreenTab} />
     </Tab.Navigator>
   );
 }

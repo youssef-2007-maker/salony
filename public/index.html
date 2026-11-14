@@ -31,6 +31,18 @@
       * { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
       /* Tapping a text field must not zoom the page (iOS zooms below 16px). */
       input, textarea, select { font-size: 16px !important; touch-action: manipulation; }
+      /* Tap feedback for every button/card (React Native Pressables render as
+         focusable divs on the web). */
+      div[tabindex="0"], a[href] {
+        transition: opacity 0.15s ease, transform 0.15s ease;
+        -webkit-user-select: none; user-select: none;
+        outline: none;
+      }
+      div[tabindex="0"]:active, a[href]:active { opacity: 0.7; transform: scale(0.97); }
+      @media (prefers-reduced-motion: reduce) {
+        div[tabindex="0"], a[href] { transition: none; }
+        div[tabindex="0"]:active, a[href]:active { transform: none; }
+      }
       #root { display: flex; height: 100%; flex: 1; }
       /* On wide screens, show the app as a phone-width column. */
       @media (min-width: 600px) {
@@ -59,6 +71,8 @@
           if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].indexOf(e.key) !== -1) e.preventDefault();
         });
       })();
+      // iOS Safari only applies :active styles when a touch listener exists.
+      document.addEventListener('touchstart', function () {}, { passive: true });
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });
       }
