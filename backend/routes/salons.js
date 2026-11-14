@@ -2,6 +2,8 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 
+const { liveForSalons } = require('../lib/live');
+
 const router = express.Router();
 
 // Great-circle distance in km
@@ -28,7 +30,7 @@ function activeDeal(salonId) {
                      ORDER BY pct DESC LIMIT 1`).get(salonId);
 }
 
-function decorate(salon, lat, lng) {
+function decorate(salon, lat, lng, live) {
   const tags = JSON.parse(salon.tags || '[]');
   const distanceKm =
     lat != null && lng != null
@@ -61,6 +63,7 @@ function decorate(salon, lat, lng) {
     offersAtHome: !!salon.offers_at_home,
     atHomeFee: salon.at_home_fee,
     deal: deal ? { id: deal.id, title: deal.title, pct: deal.pct } : null,
+    live: live || null,
   };
 }
 
@@ -85,7 +88,8 @@ router.get('/', (req, res) => {
     rows = rows.filter((s) => s.category.toLowerCase() === String(category).toLowerCase());
   }
 
-  let salons = rows.map((r) => decorate(r, userLat, userLng));
+  const live = liveForSalons(rows);
+  let salons = rows.map((r) => decorate(r, userLat, userLng, live.get(r.id)));
   if (userLat != null && userLng != null) {
     salons.sort((a, b) => a.distanceKm - b.distanceKm);
   } else {
@@ -119,7 +123,8 @@ router.get('/recommended', (req, res) => {
   const limit = Math.min(parseInt(req.query.limit || '6', 10), 20);
 
   const rows = db.prepare('SELECT * FROM salons').all();
-  let salons = rows.map((r) => decorate(r, userLat, userLng));
+  const live = liveForSalons(rows);
+  let salons = rows.map((r) => decorate(r, userLat, userLng, live.get(r.id)));
   salons.sort((a, b) => score(b) - score(a));
   res.json(salons.slice(0, limit));
 });
@@ -133,7 +138,8 @@ router.get('/featured', (req, res) => {
   const rows = db
     .prepare("SELECT * FROM salons WHERE featured_until IS NOT NULL AND featured_until > datetime('now')")
     .all();
-  const salons = rows.map((r) => decorate(r, userLat, userLng));
+  const live = liveForSalons(rows);
+  const salons = rows.map((r) => decorate(r, userLat, userLng, live.get(r.id)));
   salons.sort((a, b) => b.rating - a.rating);
   res.json(salons.slice(0, limit));
 });
@@ -155,7 +161,8 @@ router.get('/:id', (req, res) => {
     .all(req.params.id)
     .map((b) => ({ ...b, isAny: !!b.isAny }));
 
-  res.json({ ...decorate(salon, userLat, userLng), services, barbers });
+  const live = liveForSalons([salon]).get(salon.id);
+  res.json({ ...decorate(salon, userLat, userLng, live), services, barbers });
 });
 
 // GET /categories — distinct categories with counts
@@ -194,7 +201,8 @@ router.get('/me/favourites', auth(), (req, res) => {
        WHERE f.user_id = ?`
     )
     .all(req.user.sub);
-  res.json(rows.map((r) => decorate(r, userLat, userLng)));
+  const live = liveForSalons(rows);
+  res.json(rows.map((r) => decorate(r, userLat, userLng, live.get(r.id))));
 });
 
 module.exports = router;

@@ -2,6 +2,9 @@ const express = require('express');
 const { db } = require('../db');
 const { auth, requireRole } = require('../middleware/auth');
 
+const { liveForSalons, MANUAL_STATUS_HOURS } = require('../lib/live');
+const { MANUAL_STATUSES } = require('../lib/waitTime');
+
 const router = express.Router();
 
 // GET /barbers/me/salon — the salon this barber owns (or null)
@@ -20,6 +23,51 @@ router.get('/me/salon', auth(), requireRole('barber'), (req, res) => {
     tags: JSON.parse(salon.tags || '[]'),
     services,
     barbers,
+    live: liveForSalons([salon]).get(salon.id),
+  });
+});
+
+// PATCH /barbers/me/live — the barber's live status for walk-ins.
+// Body (all optional):
+//   status: 'auto' | 'free' | 'busy' | 'very_busy' | 'closed'
+//           (manual statuses expire after a few hours so they never go stale)
+//   queue:  number of walk-ins waiting (0–50)
+//   chairs: chairs / barbers working (1–20)
+router.patch('/me/live', auth(), requireRole('barber'), (req, res) => {
+  const salon = db.prepare('SELECT * FROM salons WHERE owner_user_id = ?').get(req.user.sub);
+  if (!salon) return res.status(404).json({ error: 'No salon owned' });
+  const { status, queue, chairs } = req.body || {};
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  if (status !== undefined) {
+    if (status !== 'auto' && !MANUAL_STATUSES.includes(status)) {
+      return res.status(400).json({ error: 'Unknown status' });
+    }
+    const until = status === 'auto'
+      ? null
+      : new Date(now.getTime() + MANUAL_STATUS_HOURS * 3600 * 1000).toISOString();
+    db.prepare('UPDATE salons SET live_status = ?, live_status_until = ?, live_updated_at = ? WHERE id = ?')
+      .run(status === 'auto' ? null : status, until, nowIso, salon.id);
+  }
+  if (queue !== undefined) {
+    const q = parseInt(queue, 10);
+    if (!Number.isFinite(q) || q < 0 || q > 50) return res.status(400).json({ error: 'Queue must be 0–50' });
+    db.prepare('UPDATE salons SET walkin_queue = ?, walkin_updated_at = ? WHERE id = ?').run(q, nowIso, salon.id);
+  }
+  if (chairs !== undefined) {
+    const c = parseInt(chairs, 10);
+    if (!Number.isFinite(c) || c < 1 || c > 20) return res.status(400).json({ error: 'Chairs must be 1–20' });
+    db.prepare('UPDATE salons SET chairs = ? WHERE id = ?').run(c, salon.id);
+  }
+
+  const fresh = db.prepare('SELECT * FROM salons WHERE id = ?').get(salon.id);
+  res.json({
+    live: liveForSalons([fresh]).get(fresh.id),
+    status: fresh.live_status && fresh.live_status_until && new Date(fresh.live_status_until) > now ? fresh.live_status : 'auto',
+    statusUntil: fresh.live_status_until,
+    queue: fresh.walkin_queue,
+    chairs: fresh.chairs,
   });
 });
 

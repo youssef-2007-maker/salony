@@ -15,6 +15,7 @@ import ServiceRow from '../components/ServiceRow';
 import { useFavourites } from '../state/FavouritesContext';
 import { api } from '../api/client';
 import { useLocation } from '../state/LocationContext';
+import LiveBadge, { liveDetailsText, updatedAgo } from '../components/LiveBadge';
 
 export default function SalonDetailScreen({ route, navigation }) {
   const { salonId } = route.params;
@@ -40,6 +41,17 @@ export default function SalonDetailScreen({ route, navigation }) {
       }
     })();
     return () => { cancelled = true; };
+  }, [salonId, coords?.lat, coords?.lng]);
+
+  // Keep the live wait estimate fresh while the page is open.
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try {
+        const data = await api.salon(salonId, { lat: coords?.lat, lng: coords?.lng });
+        setSalon((prev) => (prev ? { ...prev, live: data.live } : data));
+      } catch { /* keep the last value */ }
+    }, 60000);
+    return () => clearInterval(timer);
   }, [salonId, coords?.lat, coords?.lng]);
 
   const joinWaitlist = async () => {
@@ -123,6 +135,26 @@ export default function SalonDetailScreen({ route, navigation }) {
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
+        {salon.live ? (
+          <View style={[styles.liveCard, shadow.card]}>
+            <Text style={styles.liveKicker}>
+              {salon.live.level === 'closed' ? 'RIGHT NOW' : 'IF YOU WALK IN NOW'}
+            </Text>
+            <LiveBadge live={salon.live} size="lg" style={{ marginTop: 6 }} />
+            {salon.live.level !== 'closed' ? (
+              <Text style={styles.liveDetails}>{liveDetailsText(salon.live)}</Text>
+            ) : null}
+            <Text style={styles.liveFoot}>
+              {salon.live.manual
+                ? `Set by the salon${updatedAgo(salon.live.updatedAt) ? ' · ' + updatedAgo(salon.live.updatedAt).replace('Updated ', '') : ''}`
+                : updatedAgo(salon.live.updatedAt) || 'Estimated from bookings and service times'}
+            </Text>
+            {['busy', 'very_busy'].includes(salon.live.level) ? (
+              <Text style={styles.liveTip}>Skip the wait — book a time below.</Text>
+            ) : null}
+          </View>
+        ) : null}
+
         {salon.deal && (
           <View style={styles.dealBanner}>
             <Ionicons name="flame" size={18} color="#fff" />
@@ -179,6 +211,16 @@ export default function SalonDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  liveCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  liveKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: colors.textMuted },
+  liveDetails: { marginTop: 10, fontSize: 13, color: colors.text, fontWeight: '600' },
+  liveFoot: { marginTop: 4, fontSize: 12, color: colors.textMuted },
+  liveTip: { marginTop: 8, fontSize: 13, color: colors.primary, fontWeight: '700' },
   root: { flex: 1, backgroundColor: colors.bg },
   header: { backgroundColor: colors.primary },
   headerInner: {

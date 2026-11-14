@@ -130,6 +130,7 @@ export const api = {
   updateSalon: (body) => request('/barbers/me/salon', { method: 'PATCH', body }),
   addService: (body) => request('/barbers/me/services', { method: 'POST', body }),
   removeService: (id) => request(`/barbers/me/services/${id}`, { method: 'DELETE' }),
+  updateLive: (body) => request('/barbers/me/live', { method: 'PATCH', body }),
 
   // messages
   messages: () => request('/messages'),

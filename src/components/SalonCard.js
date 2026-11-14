@@ -3,6 +3,7 @@ import { Pressable, View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing, typography } from '../theme/colors';
 import { useFavourites } from '../state/FavouritesContext';
+import LiveBadge from './LiveBadge';
 
 export default function SalonCard({ salon, onPress, wide }) {
   const { isFavourite, toggle } = useFavourites();
@@ -55,6 +56,7 @@ export default function SalonCard({ salon, onPress, wide }) {
             <Text style={[styles.metaText, { marginLeft: 8 }]}>· {salon.distanceKm} km</Text>
           )}
         </View>
+        {salon.live ? <LiveBadge live={salon.live} style={{ marginTop: 6 }} /> : null}
         <View style={styles.tagRow}>
           {salon.plan === 'premium' && (
             <View style={[styles.tag, styles.premiumTag]}>

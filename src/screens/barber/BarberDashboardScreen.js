@@ -8,6 +8,7 @@ import { useBookings } from '../../state/BookingsContext';
 import { useLocation } from '../../state/LocationContext';
 import { api } from '../../api/client';
 import { useFeatures } from '../../state/features';
+import LivePanel from '../../components/LivePanel';
 
 export default function BarberDashboardScreen({ navigation }) {
   const { user, signOut } = useAuth();
@@ -88,6 +89,8 @@ export default function BarberDashboardScreen({ navigation }) {
               <Tool icon="document-text" label="Tax / income" onPress={() => navigation.navigate('BarberTax')} />
               <Tool icon="settings" label="Settings" onPress={() => navigation.navigate('BarberSettings')} />
             </View>
+
+            <LivePanel key={salon.id} salon={salon} />
 
             {Array.isArray(salon.services) && salon.services.length === 0 ? (
               <Pressable

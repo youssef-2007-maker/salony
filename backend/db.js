@@ -56,6 +56,13 @@ function migrate() {
   addSalon('deposit_pct', 'REAL NOT NULL DEFAULT 0.25');
   addSalon('offers_at_home', 'INTEGER NOT NULL DEFAULT 0');
   addSalon('at_home_fee', 'REAL NOT NULL DEFAULT 100');
+  // Live status / walk-in wait time
+  addSalon('live_status', 'TEXT');               // 'free' | 'busy' | 'very_busy' | 'closed' | NULL (= automatic)
+  addSalon('live_status_until', 'TEXT');         // manual status expires at this time
+  addSalon('live_updated_at', 'TEXT');
+  addSalon('walkin_queue', 'INTEGER NOT NULL DEFAULT 0');
+  addSalon('walkin_updated_at', 'TEXT');
+  addSalon('chairs', 'INTEGER NOT NULL DEFAULT 1');
 
   // ── users columns ───────────────────────────────────────────────
   const userCols = columnsOf('users');
