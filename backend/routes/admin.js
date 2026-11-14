@@ -1,0 +1,353 @@
+// Owner / admin API — the app owner's view of the whole business.
+//
+// Access: any account whose email is listed in ADMIN_EMAILS (comma-separated
+// env var). Admins sign in with their normal Salony email + password. Nobody
+// else can reach these endpoints, and nothing here is exposed to the app.
+const express = require('express');
+const { db } = require('../db');
+const { auth } = require('../middleware/auth');
+const { liveForSalons, localNow } = require('../lib/live');
+
+const router = express.Router();
+
+const adminEmails = () =>
+  (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+function requireAdmin(req, res, next) {
+  const user = db.prepare('SELECT id, email FROM users WHERE id = ?').get(req.user && req.user.sub);
+  if (!user || !adminEmails().includes(String(user.email).toLowerCase())) {
+    return res.status(403).json({ error: 'Admins only' });
+  }
+  next();
+}
+
+router.use(auth(), requireAdmin);
+
+const num = (v) => Number(v || 0);
+const slug = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'salon';
+
+// GET /admin/me — confirms admin access
+router.get('/me', (req, res) => {
+  res.json({ ok: true, email: req.user.email, name: req.user.name });
+});
+
+// GET /admin/stats?days=30
+router.get('/stats', (req, res) => {
+  const days = Math.min(Math.max(parseInt(req.query.days || '30', 10) || 30, 7), 365);
+  const since = `-${days - 1} days`;
+
+  const users = db.prepare(`SELECT
+      SUM(CASE WHEN role = 'customer' THEN 1 ELSE 0 END) AS customers,
+      SUM(CASE WHEN role = 'barber' THEN 1 ELSE 0 END) AS barbers,
+      SUM(CASE WHEN date(created_at) >= date('now', ?) THEN 1 ELSE 0 END) AS newUsers
+    FROM users`).get(since);
+
+  const salons = db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN EXISTS (SELECT 1 FROM services sv WHERE sv.salon_id = s.id) THEN 1 ELSE 0 END) AS bookable
+    FROM salons s`).get();
+
+  const bookings = db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN status = 'upcoming' THEN 1 ELSE 0 END) AS upcoming,
+      SUM(CASE WHEN status = 'past' THEN 1 ELSE 0 END) AS completed,
+      SUM(CASE WHEN status IN ('cancelled','declined') THEN 1 ELSE 0 END) AS cancelled,
+      SUM(CASE WHEN status = 'past' THEN price ELSE 0 END) AS completedValue,
+      SUM(CASE WHEN status = 'upcoming' THEN price ELSE 0 END) AS upcomingValue,
+      SUM(CASE WHEN date(created_at) >= date('now', ?) THEN 1 ELSE 0 END) AS recent
+    FROM bookings`).get(since);
+
+  const signupsByDay = db.prepare(`SELECT date(created_at) AS day, COUNT(*) AS n FROM users
+    WHERE date(created_at) >= date('now', ?) GROUP BY day`).all(since);
+  const bookingsByDay = db.prepare(`SELECT date(created_at) AS day, COUNT(*) AS n FROM bookings
+    WHERE date(created_at) >= date('now', ?) GROUP BY day`).all(since);
+
+  // Fill missing days with 0 so charts have a continuous axis.
+  const series = (rows) => {
+    const map = new Map(rows.map((r) => [r.day, r.n]));
+    const out = [];
+    const today = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i));
+      const key = d.toISOString().slice(0, 10);
+      out.push({ day: key, n: num(map.get(key)) });
+    }
+    return out;
+  };
+
+  const topSalons = db.prepare(`SELECT s.id, s.name, COUNT(b.id) AS bookings,
+      SUM(CASE WHEN b.status = 'past' THEN b.price ELSE 0 END) AS value
+    FROM salons s LEFT JOIN bookings b ON b.salon_id = s.id
+    GROUP BY s.id ORDER BY bookings DESC, s.name LIMIT 5`).all();
+
+  const salonRows = db.prepare('SELECT * FROM salons').all();
+  const live = liveForSalons(salonRows);
+  const liveCounts = { free: 0, short: 0, busy: 0, very_busy: 0, closed: 0 };
+  for (const l of live.values()) liveCounts[l.level] = (liveCounts[l.level] || 0) + 1;
+
+  res.json({
+    days,
+    users: { customers: num(users.customers), barbers: num(users.barbers), newUsers: num(users.newUsers) },
+    salons: { total: num(salons.total), bookable: num(salons.bookable) },
+    bookings: {
+      total: num(bookings.total),
+      upcoming: num(bookings.upcoming),
+      completed: num(bookings.completed),
+      cancelled: num(bookings.cancelled),
+      completedValue: num(bookings.completedValue),
+      upcomingValue: num(bookings.upcomingValue),
+      recent: num(bookings.recent),
+    },
+    signupsByDay: series(signupsByDay),
+    bookingsByDay: series(bookingsByDay),
+    topSalons: topSalons.map((s) => ({ ...s, bookings: num(s.bookings), value: num(s.value) })),
+    liveCounts,
+    localNow: localNow(),
+  });
+});
+
+// GET /admin/salons?q=
+router.get('/salons', (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  let rows = db.prepare(`SELECT s.*, u.email AS owner_email, u.name AS owner_name,
+      (SELECT COUNT(*) FROM services sv WHERE sv.salon_id = s.id) AS service_count,
+      (SELECT COUNT(*) FROM bookings b WHERE b.salon_id = s.id) AS booking_count,
+      (SELECT COUNT(DISTINCT b.customer_id) FROM bookings b WHERE b.salon_id = s.id) AS customer_count,
+      (SELECT COALESCE(SUM(b.price),0) FROM bookings b WHERE b.salon_id = s.id AND b.status = 'past') AS completed_value
+    FROM salons s LEFT JOIN users u ON u.id = s.owner_user_id
+    ORDER BY s.name`).all();
+  if (q) {
+    rows = rows.filter((s) =>
+      [s.name, s.address, s.category, s.owner_email, s.owner_name].some((v) => String(v || '').toLowerCase().includes(q))
+    );
+  }
+  const live = liveForSalons(rows);
+  res.json(rows.map((s) => ({
+    id: s.id,
+    name: s.name,
+    category: s.category,
+    address: s.address,
+    hours: s.hours,
+    isVerified: !!s.is_verified,
+    ownerEmail: s.owner_email || null,
+    ownerName: s.owner_name || null,
+    services: num(s.service_count),
+    bookings: num(s.booking_count),
+    customers: num(s.customer_count),
+    completedValue: num(s.completed_value),
+    rating: s.rating,
+    reviewCount: s.review_count,
+    live: live.get(s.id) || null,
+  })));
+});
+
+// GET /admin/salons/:id — full detail incl. services, customers, recent bookings
+router.get('/salons/:id', (req, res) => {
+  const s = db.prepare(`SELECT s.*, u.email AS owner_email, u.name AS owner_name
+    FROM salons s LEFT JOIN users u ON u.id = s.owner_user_id WHERE s.id = ?`).get(req.params.id);
+  if (!s) return res.status(404).json({ error: 'Salon not found' });
+  const services = db.prepare('SELECT id, title, duration, details, price FROM services WHERE salon_id = ? ORDER BY price').all(s.id);
+  const customers = db.prepare(`SELECT u.id, u.name, u.email, u.phone, COUNT(b.id) AS bookings,
+      MAX(b.date) AS lastVisit, SUM(CASE WHEN b.status = 'past' THEN b.price ELSE 0 END) AS spent
+    FROM bookings b JOIN users u ON u.id = b.customer_id
+    WHERE b.salon_id = ? GROUP BY u.id ORDER BY lastVisit DESC LIMIT 200`).all(s.id);
+  const bookings = db.prepare(`SELECT b.id, b.date, b.time, b.service_title AS service, b.price, b.status,
+      u.name AS customer FROM bookings b LEFT JOIN users u ON u.id = b.customer_id
+    WHERE b.salon_id = ? ORDER BY b.date DESC, b.id DESC LIMIT 100`).all(s.id);
+  res.json({
+    id: s.id,
+    name: s.name,
+    category: s.category,
+    address: s.address,
+    lat: s.lat,
+    lng: s.lng,
+    hours: s.hours,
+    about: s.about,
+    isVerified: !!s.is_verified,
+    chairs: s.chairs,
+    ownerEmail: s.owner_email || null,
+    ownerName: s.owner_name || null,
+    services,
+    customers: customers.map((c) => ({ ...c, spent: num(c.spent) })),
+    bookings,
+    live: liveForSalons([s]).get(s.id),
+  });
+});
+
+function ownerIdFor(email) {
+  if (email === undefined) return undefined; // not changing
+  if (email === null || String(email).trim() === '') return null; // unassign
+  const u = db.prepare('SELECT id, role FROM users WHERE lower(email) = lower(?)').get(String(email).trim());
+  if (!u) {
+    const err = new Error('No account with that email. Ask the barber to sign up as a Barber first.');
+    err.status = 400;
+    throw err;
+  }
+  if (u.role !== 'barber') {
+    const err = new Error('That account is a customer account. The owner must sign up as a Barber.');
+    err.status = 400;
+    throw err;
+  }
+  const owns = db.prepare('SELECT id FROM salons WHERE owner_user_id = ?').get(u.id);
+  return { id: u.id, ownsSalonId: owns ? owns.id : null };
+}
+
+function cleanSalonInput(body, { requireAll }) {
+  const out = {};
+  const str = (k, max = 300) => {
+    if (body[k] === undefined) return;
+    out[k] = String(body[k] || '').trim().slice(0, max);
+  };
+  str('name', 80); str('category', 60); str('address', 200); str('hours', 120); str('about', 1000);
+  for (const k of ['lat', 'lng']) {
+    if (body[k] === undefined || body[k] === '') continue;
+    const v = parseFloat(body[k]);
+    if (!Number.isFinite(v)) { const e = new Error(`${k} must be a number`); e.status = 400; throw e; }
+    out[k] = v;
+  }
+  if (body.isVerified !== undefined) out.is_verified = body.isVerified ? 1 : 0;
+  if (body.chairs !== undefined) out.chairs = Math.max(1, Math.min(20, parseInt(body.chairs, 10) || 1));
+  if (requireAll) {
+    for (const k of ['name', 'category', 'address']) {
+      if (!out[k]) { const e = new Error(`${k} is required`); e.status = 400; throw e; }
+    }
+    if (out.lat === undefined || out.lng === undefined) {
+      const e = new Error('Location (lat, lng) is required'); e.status = 400; throw e;
+    }
+  }
+  return out;
+}
+
+// POST /admin/salons — add a salon (optionally owned by a barber account)
+router.post('/salons', (req, res) => {
+  try {
+    const body = req.body || {};
+    const data = cleanSalonInput(body, { requireAll: true });
+    const owner = ownerIdFor(body.ownerEmail);
+    if (owner && owner.ownsSalonId) {
+      return res.status(400).json({ error: 'That barber already owns a salon.' });
+    }
+    let id = slug(data.name);
+    while (db.prepare('SELECT 1 FROM salons WHERE id = ?').get(id)) id = `${slug(data.name)}-${Math.random().toString(36).slice(2, 6)}`;
+
+    const services = Array.isArray(body.services) ? body.services : [];
+    db.transaction(() => {
+      db.prepare(`INSERT INTO salons (id, owner_user_id, name, category, address, lat, lng, hours, about, is_verified, chairs)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        id, owner ? owner.id : null, data.name, data.category, data.address, data.lat, data.lng,
+        data.hours || null, data.about || null, data.is_verified || 0, data.chairs || 1
+      );
+      // Every salon needs an "Any barber" option for bookings, like barber-created salons.
+      db.prepare(`INSERT INTO barbers (id, salon_id, user_id, name, initial, tint, is_any)
+        VALUES (?, ?, NULL, 'Any', '👤', 0, 1)`).run(`any-${id}`, id);
+      if (owner) addOwnerBarber(id, owner.id);
+      insertServices(id, services);
+    })();
+    res.json({ ok: true, id });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not create salon' });
+  }
+});
+
+// The salon's owner appears as a bookable barber (same as barber-created salons).
+function addOwnerBarber(salonId, userId) {
+  const exists = db.prepare('SELECT 1 FROM barbers WHERE salon_id = ? AND user_id = ?').get(salonId, userId);
+  if (exists) return;
+  const u = db.prepare('SELECT name FROM users WHERE id = ?').get(userId);
+  if (!u) return;
+  db.prepare(`INSERT INTO barbers (id, salon_id, user_id, name, initial, tint, is_any)
+    VALUES (?, ?, ?, ?, ?, 0, 0)`).run(`${salonId}-owner-${userId}`, salonId, userId, u.name, u.name[0].toUpperCase());
+}
+
+function insertServices(salonId, services) {
+  const ins = db.prepare('INSERT INTO services (id, salon_id, title, duration, details, price) VALUES (?, ?, ?, ?, ?, ?)');
+  for (const sv of services) {
+    const title = String(sv.title || '').trim().slice(0, 80);
+    const duration = String(sv.duration || '').trim().slice(0, 30) || '30 min';
+    const price = parseFloat(sv.price);
+    if (!title || !Number.isFinite(price) || price < 0) {
+      const e = new Error('Each service needs a title and a price'); e.status = 400; throw e;
+    }
+    ins.run(`${salonId}-${slug(title)}-${Math.random().toString(36).slice(2, 6)}`, salonId, title, duration,
+      String(sv.details || '').slice(0, 200), price);
+  }
+}
+
+// PATCH /admin/salons/:id — edit any salon
+router.patch('/salons/:id', (req, res) => {
+  try {
+    const salon = db.prepare('SELECT id, owner_user_id FROM salons WHERE id = ?').get(req.params.id);
+    if (!salon) return res.status(404).json({ error: 'Salon not found' });
+    const body = req.body || {};
+    const data = cleanSalonInput(body, { requireAll: false });
+    const owner = ownerIdFor(body.ownerEmail);
+    if (owner && owner.ownsSalonId && owner.ownsSalonId !== salon.id) {
+      return res.status(400).json({ error: 'That barber already owns another salon.' });
+    }
+    if (owner !== undefined) data.owner_user_id = owner ? owner.id : null;
+    const keys = Object.keys(data);
+    if (keys.length) {
+      db.prepare(`UPDATE salons SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
+        .run(...keys.map((k) => data[k]), salon.id);
+    }
+    if (owner) addOwnerBarber(salon.id, owner.id);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not update salon' });
+  }
+});
+
+// POST /admin/salons/:id/services — add services
+router.post('/salons/:id/services', (req, res) => {
+  try {
+    const salon = db.prepare('SELECT id FROM salons WHERE id = ?').get(req.params.id);
+    if (!salon) return res.status(404).json({ error: 'Salon not found' });
+    const list = Array.isArray(req.body) ? req.body : [req.body || {}];
+    db.transaction(() => insertServices(salon.id, list))();
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not add service' });
+  }
+});
+
+// DELETE /admin/salons/:id/services/:serviceId
+router.delete('/salons/:id/services/:serviceId', (req, res) => {
+  const r = db.prepare('DELETE FROM services WHERE id = ? AND salon_id = ?').run(req.params.serviceId, req.params.id);
+  if (!r.changes) return res.status(404).json({ error: 'Service not found' });
+  res.json({ ok: true });
+});
+
+// GET /admin/users?role=&q=
+router.get('/users', (req, res) => {
+  const role = ['customer', 'barber'].includes(req.query.role) ? req.query.role : null;
+  const q = String(req.query.q || '').trim().toLowerCase();
+  let rows = db.prepare(`SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at AS joined, u.points,
+      (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id) AS bookings,
+      (SELECT MAX(b.date) FROM bookings b WHERE b.customer_id = u.id) AS lastBooking,
+      (SELECT s.name FROM salons s WHERE s.owner_user_id = u.id) AS salonName
+    FROM users u ${role ? 'WHERE u.role = ?' : ''} ORDER BY u.created_at DESC LIMIT 1000`).all(...(role ? [role] : []));
+  if (q) rows = rows.filter((u) => [u.name, u.email, u.phone, u.salonName].some((v) => String(v || '').toLowerCase().includes(q)));
+  res.json(rows.map((u) => ({ ...u, bookings: num(u.bookings), points: num(u.points) })));
+});
+
+// GET /admin/bookings?status=&salonId=
+router.get('/bookings', (req, res) => {
+  const where = [];
+  const args = [];
+  if (['upcoming', 'past', 'cancelled', 'declined'].includes(req.query.status)) { where.push('b.status = ?'); args.push(req.query.status); }
+  if (req.query.salonId) { where.push('b.salon_id = ?'); args.push(String(req.query.salonId)); }
+  const rows = db.prepare(`SELECT b.id, b.date, b.time, b.service_title AS service, b.price, b.status, b.created_at AS created,
+      s.name AS salon, u.name AS customer, u.email AS customerEmail
+    FROM bookings b LEFT JOIN salons s ON s.id = b.salon_id LEFT JOIN users u ON u.id = b.customer_id
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+    ORDER BY b.date DESC, b.id DESC LIMIT 500`).all(...args);
+  res.json(rows);
+});
+
+module.exports = router;

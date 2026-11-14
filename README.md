@@ -106,6 +106,11 @@ Share the workers.dev link (or a custom domain on Cloudflare), never the netlify
 - The live database starts empty: barbers sign up, create their salon and add
   services; customers then book. No demo data is loaded in production.
 
+Owner admin: **/admin** on the live URL (e.g. https://salony.youssefhamad086.workers.dev/admin).
+Sign in with a Salony account whose email is listed in the `ADMIN_EMAILS` environment
+variable (comma-separated) on Netlify. Overview analytics, all salons (add/edit,
+services, owner, verified), customers and barbers, and all bookings.
+
 Feature switches (all off unless set to `true`):
 - `MARKETPLACE_ENABLED` — the Shop tab and barber products (shows "Coming soon" when off).
 - `SUBSCRIPTIONS_ENABLED` — Salony Plus and barber Premium/Boost. Their billing is not

@@ -34,6 +34,7 @@ const marketplaceRoutes = require('./routes/marketplace');
 const socialRoutes = require('./routes/social');
 const operationsRoutes = require('./routes/operations');
 const paymentRoutes = require('./routes/payments');
+const adminRoutes = require('./routes/admin');
 
 const IS_PROD = (process.env.SALONY_ENV || process.env.NODE_ENV) === 'production';
 const app = express();
@@ -116,6 +117,7 @@ api.use('/marketplace', marketplaceRoutes);
 api.use('/social', socialRoutes);
 api.use('/ops', operationsRoutes);
 api.use('/payments', paymentRoutes);
+api.use('/admin', adminRoutes);
 
 app.use('/api', api);
 // Netlify Functions may pass the function path through unchanged.
