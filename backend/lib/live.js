@@ -1,5 +1,5 @@
 // Live status for salons: loads what the wait-time estimator needs for many
-// salons at once (two queries total, however many salons are listed — every
+// salons at once (three queries total, however many salons are listed — every
 // query is a network round trip to the hosted database).
 const { db } = require('../db');
 const { estimateWait, parseDurationMin, parseClockMin, DEFAULT_SERVICE_MIN } = require('./waitTime');
@@ -55,11 +55,20 @@ function liveForSalons(salonRows, nowMs = Date.now()) {
         WHERE b.date = ? AND b.status = 'upcoming' AND b.salon_id IN (${marks})`
     )
     .all(date, ...ids);
-  for (const row of bookingRows) {
+  // Appointments the barber logged from phone / WhatsApp / in person count
+  // exactly like app bookings.
+  const offlineRows = db
+    .prepare(
+      `SELECT salon_id, time, duration_min AS duration FROM offline_appointments
+        WHERE date = ? AND status = 'upcoming' AND salon_id IN (${marks})`
+    )
+    .all(date, ...ids);
+  for (const row of [...bookingRows, ...offlineRows]) {
     const startMin = parseClockMin(row.time);
     if (startMin == null) continue;
     if (!bookingsBySalon.has(row.salon_id)) bookingsBySalon.set(row.salon_id, []);
-    bookingsBySalon.get(row.salon_id).push({ startMin, durationMin: parseDurationMin(row.duration) });
+    const durationMin = typeof row.duration === 'number' ? row.duration : parseDurationMin(row.duration);
+    bookingsBySalon.get(row.salon_id).push({ startMin, durationMin });
   }
 
   for (const s of salonRows) {

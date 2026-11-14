@@ -62,6 +62,8 @@ export default function LivePanel({ salon }) {
   const [chairs, setChairs] = useState(salon.chairs || 1);
   const [live, setLive] = useState(salon.live || null);
   const [saving, setSaving] = useState(false);
+  const [servedToday, setServedToday] = useState(null);
+  const [serving, setServing] = useState(false);
   const [error, setError] = useState(null);
   const pending = useRef({});
   const timer = useRef(null);
@@ -87,6 +89,22 @@ export default function LivePanel({ salon }) {
         setSaving(false);
       }
     }, 400);
+  };
+
+  // A walk-in finished: log the visit and take one off the waiting count.
+  const markServed = async () => {
+    setServing(true);
+    setError(null);
+    try {
+      const r = await api.walkinServed();
+      setQueue(r.queue);
+      setLive(r.live);
+      setServedToday(r.servedToday);
+    } catch (e) {
+      setError(e.message || 'Could not update');
+    } finally {
+      setServing(false);
+    }
   };
 
   return (
@@ -135,6 +153,15 @@ export default function LivePanel({ salon }) {
         max={50}
         onChange={(v) => { setQueue(v); save({ queue: v }); }}
       />
+      <Pressable onPress={markServed} disabled={serving} style={[styles.servedBtn, serving && { opacity: 0.6 }]}>
+        <Ionicons name="checkmark-done" size={16} color="#fff" />
+        <Text style={styles.servedText}>Walk-in served</Text>
+      </Pressable>
+      <Text style={styles.servedHint}>
+        {servedToday != null
+          ? `${servedToday} walk-in${servedToday === 1 ? '' : 's'} served today. Counts customers who don't use the app.`
+          : "Tap after each walk-in's cut — counts customers who don't use the app."}
+      </Text>
       <Stepper
         label="Chairs working now"
         value={chairs}
@@ -190,4 +217,15 @@ const styles = StyleSheet.create({
   stepBtnOff: { opacity: 0.35 },
   stepValue: { width: 40, textAlign: 'center', fontSize: 18, fontWeight: '800', color: colors.text },
   error: { color: colors.danger, marginTop: 6, fontSize: 12 },
+  servedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1FA45A',
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    marginTop: 2,
+  },
+  servedText: { color: '#fff', fontWeight: '800', marginLeft: 6, fontSize: 14 },
+  servedHint: { fontSize: 11, color: colors.textMuted, marginTop: 6, marginBottom: 2 },
 });

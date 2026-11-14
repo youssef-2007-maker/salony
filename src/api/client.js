@@ -131,6 +131,11 @@ export const api = {
   addService: (body) => request('/barbers/me/services', { method: 'POST', body }),
   removeService: (id) => request(`/barbers/me/services/${id}`, { method: 'DELETE' }),
   updateLive: (body) => request('/barbers/me/live', { method: 'PATCH', body }),
+  walkinServed: () => request('/barbers/me/walkins/served', { method: 'POST' }),
+  offlineAppointments: (date) => request('/barbers/me/appointments', { query: { date } }),
+  addOfflineAppointment: (body) => request('/barbers/me/appointments', { method: 'POST', body }),
+  setOfflineAppointmentStatus: (id, status) => request(`/barbers/me/appointments/${id}`, { method: 'PATCH', body: { status } }),
+  deleteOfflineAppointment: (id) => request(`/barbers/me/appointments/${id}`, { method: 'DELETE' }),
 
   // messages
   messages: () => request('/messages'),

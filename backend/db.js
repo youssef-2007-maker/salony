@@ -189,6 +189,34 @@ function migrate() {
       notified_at TEXT
     );
 
+    -- Appointments made outside the app (phone, WhatsApp, in person). The
+    -- barber logs them so wait-time estimates and stats include every customer.
+    CREATE TABLE IF NOT EXISTS offline_appointments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      salon_id TEXT NOT NULL REFERENCES salons(id) ON DELETE CASCADE,
+      client_name TEXT NOT NULL,
+      client_phone TEXT,
+      service_id TEXT,
+      service_title TEXT NOT NULL,
+      duration_min INTEGER NOT NULL DEFAULT 30,
+      price REAL NOT NULL DEFAULT 0,
+      date TEXT NOT NULL,              -- YYYY-MM-DD (salon local)
+      time TEXT NOT NULL,              -- '11:00 AM'
+      source TEXT NOT NULL DEFAULT 'phone',  -- 'phone' | 'whatsapp' | 'in_person'
+      status TEXT NOT NULL DEFAULT 'upcoming' CHECK(status IN ('upcoming','done','cancelled','no_show')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_offline_salon_date ON offline_appointments(salon_id, date);
+
+    -- One row per walk-in the barber marks as served (customers who never
+    -- touched the app), so the owner sees each shop's real volume.
+    CREATE TABLE IF NOT EXISTS walkin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      salon_id TEXT NOT NULL REFERENCES salons(id) ON DELETE CASCADE,
+      served_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_walkin_salon ON walkin_log(salon_id, served_at);
+
     CREATE TABLE IF NOT EXISTS staff_members (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       salon_id TEXT NOT NULL REFERENCES salons(id) ON DELETE CASCADE,

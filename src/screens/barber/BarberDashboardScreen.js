@@ -9,6 +9,7 @@ import { useLocation } from '../../state/LocationContext';
 import { api } from '../../api/client';
 import { useFeatures } from '../../state/features';
 import LivePanel from '../../components/LivePanel';
+import OfflineAppointments from '../../components/OfflineAppointments';
 
 export default function BarberDashboardScreen({ navigation }) {
   const { user, signOut } = useAuth();
@@ -91,6 +92,7 @@ export default function BarberDashboardScreen({ navigation }) {
             </View>
 
             <LivePanel key={salon.id} salon={salon} />
+            <OfflineAppointments key={`off-${salon.id}`} salon={salon} />
 
             {Array.isArray(salon.services) && salon.services.length === 0 ? (
               <Pressable

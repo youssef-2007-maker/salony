@@ -63,6 +63,19 @@ router.get('/stats', (req, res) => {
       SUM(CASE WHEN date(created_at) >= date('now', ?) THEN 1 ELSE 0 END) AS recent
     FROM bookings`).get(since);
 
+  const offline = db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done,
+      SUM(CASE WHEN status = 'done' THEN price ELSE 0 END) AS doneValue,
+      SUM(CASE WHEN date(created_at) >= date('now', ?) THEN 1 ELSE 0 END) AS recent
+    FROM offline_appointments`).get(since);
+  const walkins = db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN date(served_at) >= date('now', ?) THEN 1 ELSE 0 END) AS recent
+    FROM walkin_log`).get(since);
+  const walkinsByDay = db.prepare(`SELECT date(served_at) AS day, COUNT(*) AS n FROM walkin_log
+    WHERE date(served_at) >= date('now', ?) GROUP BY day`).all(since);
+  const offlineByDay = db.prepare(`SELECT date AS day, COUNT(*) AS n FROM offline_appointments
+    WHERE date >= date('now', ?) AND date <= date('now') AND status != 'cancelled' GROUP BY day`).all(since);
+
   const signupsByDay = db.prepare(`SELECT date(created_at) AS day, COUNT(*) AS n FROM users
     WHERE date(created_at) >= date('now', ?) GROUP BY day`).all(since);
   const bookingsByDay = db.prepare(`SELECT date(created_at) AS day, COUNT(*) AS n FROM bookings
@@ -104,6 +117,13 @@ router.get('/stats', (req, res) => {
       upcomingValue: num(bookings.upcomingValue),
       recent: num(bookings.recent),
     },
+    offline: { total: num(offline.total), done: num(offline.done), doneValue: num(offline.doneValue), recent: num(offline.recent) },
+    walkins: { total: num(walkins.total), recent: num(walkins.recent) },
+    visitsByDay: (() => {
+      // Customer visits outside the app: walk-ins served + offline appointments.
+      const w = series(walkinsByDay), o = series(offlineByDay);
+      return w.map((d, i) => ({ day: d.day, n: d.n + o[i].n }));
+    })(),
     signupsByDay: series(signupsByDay),
     bookingsByDay: series(bookingsByDay),
     topSalons: topSalons.map((s) => ({ ...s, bookings: num(s.bookings), value: num(s.value) })),
@@ -119,7 +139,9 @@ router.get('/salons', (req, res) => {
       (SELECT COUNT(*) FROM services sv WHERE sv.salon_id = s.id) AS service_count,
       (SELECT COUNT(*) FROM bookings b WHERE b.salon_id = s.id) AS booking_count,
       (SELECT COUNT(DISTINCT b.customer_id) FROM bookings b WHERE b.salon_id = s.id) AS customer_count,
-      (SELECT COALESCE(SUM(b.price),0) FROM bookings b WHERE b.salon_id = s.id AND b.status = 'past') AS completed_value
+      (SELECT COALESCE(SUM(b.price),0) FROM bookings b WHERE b.salon_id = s.id AND b.status = 'past') AS completed_value,
+      (SELECT COUNT(*) FROM offline_appointments o WHERE o.salon_id = s.id AND o.status != 'cancelled') AS offline_count,
+      (SELECT COUNT(*) FROM walkin_log w WHERE w.salon_id = s.id) AS walkin_count
     FROM salons s LEFT JOIN users u ON u.id = s.owner_user_id
     ORDER BY s.name`).all();
   if (q) {
@@ -141,6 +163,8 @@ router.get('/salons', (req, res) => {
     bookings: num(s.booking_count),
     customers: num(s.customer_count),
     completedValue: num(s.completed_value),
+    offlineAppointments: num(s.offline_count),
+    walkinsServed: num(s.walkin_count),
     rating: s.rating,
     reviewCount: s.review_count,
     live: live.get(s.id) || null,
@@ -160,7 +184,12 @@ router.get('/salons/:id', (req, res) => {
   const bookings = db.prepare(`SELECT b.id, b.date, b.time, b.service_title AS service, b.price, b.status,
       u.name AS customer FROM bookings b LEFT JOIN users u ON u.id = b.customer_id
     WHERE b.salon_id = ? ORDER BY b.date DESC, b.id DESC LIMIT 100`).all(s.id);
+  const offline = db.prepare(`SELECT id, date, time, client_name AS client, client_phone AS phone, service_title AS service,
+      price, status, source FROM offline_appointments WHERE salon_id = ? ORDER BY date DESC, id DESC LIMIT 100`).all(s.id);
+  const walkinsServed = db.prepare('SELECT COUNT(*) AS n FROM walkin_log WHERE salon_id = ?').get(s.id).n;
   res.json({
+    offline,
+    walkinsServed: num(walkinsServed),
     id: s.id,
     name: s.name,
     category: s.category,

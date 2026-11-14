@@ -71,7 +71,7 @@
   .tile .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .tile .v { font-size: 28px; font-weight: 800; margin-top: 4px; letter-spacing: -.01em; }
   .tile .s { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
-  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 16px; }
   .card h3 { margin: 0 0 2px; font-size: 15px; }
   .card .cap { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
   .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
@@ -312,6 +312,7 @@
   }
 
   const livePill = (l) => l ? `<span class="pill lv-${esc(l.level)}"><span class="dot"></span>${esc(l.label)}</span>` : '—';
+  const offlinePill = (s) => `<span class="pill ${s === 'done' ? 'st-past' : s === 'upcoming' ? 'st-upcoming' : 'st-cancelled'}">${esc({ upcoming: 'Upcoming', done: 'Done', cancelled: 'Cancelled', no_show: 'No-show' }[s] || s)}</span>`;
   const statusPill = (s) => `<span class="pill st-${esc(s)}">${esc({ upcoming: 'Upcoming', past: 'Completed', cancelled: 'Cancelled', declined: 'Declined' }[s] || s)}</span>`;
 
   // ---------- Overview ----------
@@ -331,10 +332,12 @@
           <div class="card tile"><div class="k">Barbers</div><div class="v">${int(s.users.barbers)}</div><div class="s">${int(s.salons.total)} salons · ${int(s.salons.bookable)} bookable</div></div>
           <div class="card tile"><div class="k">Bookings</div><div class="v">${int(s.bookings.total)}</div><div class="s">${int(s.bookings.upcoming)} upcoming · ${int(s.bookings.completed)} completed</div></div>
           <div class="card tile"><div class="k">Completed value</div><div class="v">${egp(s.bookings.completedValue)}</div><div class="s">${egp(s.bookings.upcomingValue)} booked ahead</div></div>
+          <div class="card tile"><div class="k">Visits outside the app</div><div class="v">${int(s.walkins.recent + s.offline.recent)}</div><div class="s">${int(s.walkins.recent)} walk-ins · ${int(s.offline.recent)} phone/WhatsApp, ${days} days</div></div>
         </div>
         <div class="charts">
           <div class="card"><h3>New accounts per day</h3><div class="cap">${int(sumN(s.signupsByDay))} in the last ${days} days</div><div id="c1"></div></div>
-          <div class="card"><h3>Bookings made per day</h3><div class="cap">${int(sumN(s.bookingsByDay))} in the last ${days} days</div><div id="c2"></div></div>
+          <div class="card"><h3>App bookings made per day</h3><div class="cap">${int(sumN(s.bookingsByDay))} in the last ${days} days</div><div id="c2"></div></div>
+          <div class="card"><h3>Visits outside the app per day</h3><div class="cap">Walk-ins served + phone/WhatsApp appointments logged by barbers · ${int(sumN(s.visitsByDay))} in ${days} days</div><div id="c3"></div></div>
         </div>
         <div class="two">
           <div class="card"><h3>Top salons</h3><div class="cap">By number of bookings, all time</div>
@@ -355,6 +358,7 @@
         </div>`;
       barChart($('#c1'), s.signupsByDay, 'new accounts');
       barChart($('#c2'), s.bookingsByDay, 'bookings');
+      barChart($('#c3'), s.visitsByDay, 'visits');
       $('#range').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { days = +b.dataset.d; renderOverview(); } });
     } catch (e) { failed(e); }
   }
@@ -370,12 +374,12 @@
           <div class="row"><input class="input" id="sq" placeholder="Search name, area, owner…" style="width:240px" value="${esc(salonQ)}" />
           <button class="btn" id="addSalon">+ Add salon</button></div></div>
         <div class="table-wrap">${rows.length ? `<table>
-          <thead><tr><th>Salon</th><th>Owner</th><th>Live</th><th class="num">Services</th><th class="num">Customers</th><th class="num">Bookings</th><th class="num">Completed value</th></tr></thead>
+          <thead><tr><th>Salon</th><th>Owner</th><th>Live</th><th class="num">Services</th><th class="num">App customers</th><th class="num">App bookings</th><th class="num">Phone/WhatsApp</th><th class="num">Walk-ins</th><th class="num">Completed value</th></tr></thead>
           <tbody>${rows.map((s) => `<tr class="click" data-id="${esc(s.id)}">
             <td><b>${esc(s.name)}</b> ${s.isVerified ? '<span class="tag">Verified</span>' : ''}<div class="muted">${esc(s.category)} · ${esc(s.address)}</div></td>
             <td>${s.ownerEmail ? esc(s.ownerName) + '<div class="muted">' + esc(s.ownerEmail) + '</div>' : '<span class="muted">No owner</span>'}</td>
             <td>${livePill(s.live)}</td>
-            <td class="num">${int(s.services)}</td><td class="num">${int(s.customers)}</td><td class="num">${int(s.bookings)}</td><td class="num">${egp(s.completedValue)}</td>
+            <td class="num">${int(s.services)}</td><td class="num">${int(s.customers)}</td><td class="num">${int(s.bookings)}</td><td class="num">${int(s.offlineAppointments)}</td><td class="num">${int(s.walkinsServed)}</td><td class="num">${egp(s.completedValue)}</td>
           </tr>`).join('')}</tbody></table>` : '<div class="empty">No salons yet. Add the first one.</div>'}</div>`;
       let t;
       $('#sq').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { salonQ = e.target.value; renderSalons(); }, 350); });
@@ -401,7 +405,7 @@
     const newServices = isNew ? [{ title: 'Haircut', duration: '30 min', price: '' }] : [];
     $('#drawerRoot').innerHTML = `<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Salon">
       <div class="row" style="justify-content:space-between"><h3>${isNew ? 'Add salon' : esc(s.name)}</h3><button class="btn ghost" id="closeD">Close</button></div>
-      ${!isNew ? `<div class="row" style="margin-top:8px">${livePill(s.live)}<span class="muted">${s.customers.length} customers · ${s.bookings.length} recent bookings</span></div>` : ''}
+      ${!isNew ? `<div class="row" style="margin-top:8px">${livePill(s.live)}<span class="muted">${s.customers.length} app customers · ${s.bookings.length} app bookings · ${(s.offline || []).length} phone/WhatsApp · ${int(s.walkinsServed)} walk-ins served</span></div>` : ''}
       <form id="sf">
         <div class="section"><div class="t">Details</div>
           <label class="f">Name</label><input class="input" name="name" required value="${esc(s.name)}" />
@@ -440,7 +444,10 @@
           </tbody></table>` : '<div class="muted">No customers yet.</div>'}</div>
         <div class="section"><div class="t">Recent bookings</div>${s.bookings.length ? `<table><thead><tr><th>Date</th><th>Customer</th><th>Service</th><th>Status</th></tr></thead><tbody>
           ${s.bookings.map((b) => `<tr><td>${fmtDate(b.date)} ${esc(b.time)}</td><td>${esc(b.customer || '—')}</td><td>${esc(b.service)}<div class="muted">${egp(b.price)}</div></td><td>${statusPill(b.status)}</td></tr>`).join('')}
-          </tbody></table>` : '<div class="muted">No bookings yet.</div>'}</div>` : ''}
+          </tbody></table>` : '<div class="muted">No bookings yet.</div>'}</div>
+        <div class="section"><div class="t">Phone, WhatsApp &amp; in-person appointments</div>${(s.offline || []).length ? `<table><thead><tr><th>Date</th><th>Client</th><th>Service</th><th>Status</th></tr></thead><tbody>
+          ${s.offline.map((o) => `<tr><td>${fmtDate(o.date)} ${esc(o.time)}</td><td>${esc(o.client)}<div class="muted">${esc(o.phone || '')} · ${esc({ phone: 'Phone', whatsapp: 'WhatsApp', in_person: 'In person' }[o.source] || o.source)}</div></td><td>${esc(o.service)}<div class="muted">${egp(o.price)}</div></td><td>${offlinePill(o.status)}</td></tr>`).join('')}
+          </tbody></table>` : '<div class="muted">None logged yet.</div>'}</div>` : ''}
     </aside>`;
 
     const svcRows = [...newServices];
