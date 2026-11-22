@@ -17,7 +17,7 @@
       "android": { "buildType": "apk" },
       "env": {
         "SALONY_ENV": "staging",
-        "SALONY_API_URL": "https://salony.youssefhamad086.workers.dev/api",
+        "SALONY_API_URL": "https://salony.pages.dev/api",
         "SALONY_PRIVACY_URL": "https://salony.app/privacy",
         "SALONY_TERMS_URL": "https://salony.app/terms",
         "SALONY_SUPPORT_URL": "https://salony.app/support"
@@ -27,7 +27,7 @@
       "autoIncrement": true,
       "env": {
         "SALONY_ENV": "production",
-        "SALONY_API_URL": "https://salony.youssefhamad086.workers.dev/api",
+        "SALONY_API_URL": "https://salony.pages.dev/api",
         "SALONY_PRIVACY_URL": "https://salony.app/privacy",
         "SALONY_TERMS_URL": "https://salony.app/terms",
         "SALONY_SUPPORT_URL": "https://salony.app/support",

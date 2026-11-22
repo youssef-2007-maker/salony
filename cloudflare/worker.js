@@ -6,6 +6,8 @@
 // "Powered by Netlify" badge script so the web app looks like a native app.
 //
 // Deployed as the "salony" Worker: https://salony.youssefhamad086.workers.dev
+// (older address, kept live). The main address is now https://salony.pages.dev,
+// served by cloudflare/pages/_worker.js.
 const ORIGIN = 'https://salony-eg.netlify.app';
 
 export default {

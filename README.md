@@ -88,15 +88,16 @@ Barbers set their salon's pin from the dashboard or salon editor by tapping "Use
 
 ## Web app (live site)
 
-Live at **https://salony.youssefhamad086.workers.dev**
-Install page for the Instagram bio: **https://salony.youssefhamad086.workers.dev/install**
+Live at **https://salony.pages.dev**
+Install page for the Instagram bio: **https://salony.pages.dev/install**
 (PWA + App Store/Play plan, links and device checklist: `NATIVE_LAUNCH.md`)
 
 Production runs for free (no card) on **Netlify** (website + API as a serverless
 function) with the data in **Turso** (hosted SQLite, kept permanently).
-Egyptian ISPs block Netlify's servers, so the public URL is a **Cloudflare Worker**
-(`cloudflare/worker.js`) that forwards everything to `salony-eg.netlify.app`.
-Share the workers.dev link (or a custom domain on Cloudflare), never the netlify.app one.
+Egyptian ISPs block Netlify's servers, so the public URL is on **Cloudflare Pages**
+(`cloudflare/pages/_worker.js`, project "salony") and forwards everything to `salony-eg.netlify.app`.
+The older Worker (`cloudflare/worker.js`, salony.youssefhamad086.workers.dev) still works.
+Share the pages.dev link (or a custom domain on Cloudflare), never the netlify.app one.
 
 - `netlify.toml` builds the Expo web app into `dist/` and serves the API from
   `backend/functions/api.js` at `/api/*`.
@@ -108,7 +109,7 @@ Share the workers.dev link (or a custom domain on Cloudflare), never the netlify
 - The live database starts empty: barbers sign up, create their salon and add
   services; customers then book. No demo data is loaded in production.
 
-Owner admin: **/admin** on the live URL (e.g. https://salony.youssefhamad086.workers.dev/admin).
+Owner admin: **/admin** on the live URL (e.g. https://salony.pages.dev/admin).
 Sign in with a Salony account whose email is listed in the `ADMIN_EMAILS` environment
 variable (comma-separated) on Netlify. Overview analytics, all salons (add/edit,
 services, owner, verified), customers and barbers, and all bookings.

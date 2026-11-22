@@ -15,7 +15,7 @@
   "categories": ["lifestyle", "beauty", "shopping"],
   "prefer_related_applications": false,
   "related_applications": [
-    { "platform": "webapp", "url": "https://salony.youssefhamad086.workers.dev/manifest.json" }
+    { "platform": "webapp", "url": "https://salony.pages.dev/manifest.json" }
   ],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -10,7 +10,7 @@
 // Domain whose https links should open the store apps (universal links / app
 // links). Needs /.well-known/apple-app-site-association and assetlinks.json on
 // that domain before it works; see NATIVE_LAUNCH.md.
-const LINK_DOMAIN = process.env.SALONY_LINK_DOMAIN || 'salony.youssefhamad086.workers.dev';
+const LINK_DOMAIN = process.env.SALONY_LINK_DOMAIN || 'salony.pages.dev';
 
 module.exports = ({ config }) => ({
   ...config,

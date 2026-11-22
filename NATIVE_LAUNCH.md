@@ -16,9 +16,9 @@ native feel we want, and would mean maintaining a second packaging setup.
 
 | Purpose | URL |
 |---|---|
-| App (existing users, sharing) | https://salony.youssefhamad086.workers.dev |
-| Install (Instagram bio) | https://salony.youssefhamad086.workers.dev/install |
-| Short install alias | https://salony.youssefhamad086.workers.dev/get |
+| App (existing users, sharing) | https://salony.pages.dev |
+| Install (Instagram bio) | https://salony.pages.dev/install |
+| Short install alias | https://salony.pages.dev/get |
 
 Both use the same app, API and database. If you move to a custom domain, put it
 on Cloudflare in front of the same Worker and update `WEB_ORIGINS` in
@@ -69,7 +69,7 @@ Already in place:
   only the permissions features use (location, camera, photos), microphone
   blocked, `salony://` scheme, universal links / App Links for the web domain.
 - `eas.json`: production builds point at the **same live API**
-  (`https://salony.youssefhamad086.workers.dev/api`), so everyone who signs up
+  (`https://salony.pages.dev/api`), so everyone who signs up
   on the PWA signs in to the store apps with the same account. Login is a
   bearer token stored on the device (AsyncStorage) in both, so no session
   migration is needed.

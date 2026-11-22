@@ -10,7 +10,8 @@ import { getStateFromPath as defaultGetState, getPathFromState as defaultGetPath
 
 // Public web origins that should open in the app once it is on the stores.
 export const WEB_ORIGINS = [
-  'https://salony.youssefhamad086.workers.dev',
+  'https://salony.pages.dev',
+  'https://salony.youssefhamad086.workers.dev', // older address, still live
 ];
 
 // Screens that only make sense mid-flow (they receive callbacks or one-off
