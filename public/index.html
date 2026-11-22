@@ -45,8 +45,21 @@
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
       }
-      body { background: var(--bg); position: fixed; inset: 0; }
-      #root { display: flex; height: 100%; flex: 1; overflow-x: hidden; }
+      /* No full-screen position:fixed container: on iOS 26 that leaves a gap
+         under the app. The page itself is white (the tab bar's colour), so any
+         area iOS adds below the app matches the tab bar; the app draws cream. */
+      html { height: 100%; background: #fff; }
+      body { height: 100%; background: #fff; }
+      #root { display: flex; height: 100%; min-height: 100%; flex: 1; overflow-x: hidden; background: var(--bg); }
+
+      /* iOS 26 Safari and home-screen apps colour the status bar and the area
+         under the app by sampling whatever touches the screen edges (the old
+         theme-color tag is ignored). These two thin strips choose those colours:
+         Salony maroon at the top, the tab bar's white at the bottom (cream on
+         screens without a tab bar; set by the app). */
+      .edge { position: fixed; left: 0; right: 0; height: 12px; z-index: 2147483647; pointer-events: none; }
+      #edge-top { top: 0; background: var(--brand); }
+      #edge-bottom { bottom: 0; background: var(--edge-bottom, #fff); }
       * { touch-action: pan-x pan-y; }
 
       /* Interface text is not selectable (tapping a button never highlights a
@@ -106,16 +119,6 @@
       * { scrollbar-width: none; }
       *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
-      /* Installed on iPhone the status bar sits on top of the app: give it a
-         solid brand backdrop so the clock and battery are readable on every
-         screen (light and dark headers alike). */
-      @media all and (display-mode: standalone) {
-        body::after {
-          content: ''; position: fixed; top: 0; left: 0; right: 0;
-          height: env(safe-area-inset-top, 0px); background: var(--brand);
-          z-index: 2147483647; pointer-events: none;
-        }
-      }
 
       /* Launch screen: identical to the iPhone launch image, removed the moment
          the app is ready. No spinner. */
@@ -133,7 +136,8 @@
 
       /* On tablets / desktops, show the app as a phone-width column. */
       @media (min-width: 600px) {
-        body { background: var(--brand-deep); }
+        html, body { background: var(--brand-deep); }
+        .edge { display: none; }
         #root { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,.35); background: var(--bg); }
       }
     </style>
@@ -142,6 +146,8 @@
     <noscript>You need to enable JavaScript to run Salony.</noscript>
     <div id="boot" aria-hidden="true"><img src="/brand/logo-mark-cream.png" alt="" /></div>
     <div id="root"></div>
+    <div class="edge" id="edge-top" aria-hidden="true"></div>
+    <div class="edge" id="edge-bottom" aria-hidden="true"></div>
     <script>
       (function () {
         // Pinch-zoom off (iOS Safari ignores user-scalable=no). Double-tap zoom

@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import RootNavigator from './src/navigation/RootNavigator';
 import { linking } from './src/navigation/linking';
+import { updateEdgeColors } from './src/lib/edgeColors';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import OfflineBanner from './src/components/OfflineBanner';
 import AlertHost from './src/components/AlertHost';
@@ -22,6 +23,8 @@ import { navTheme, colors } from './src/theme/colors';
 // (RootNavigator hides it), so the app never flashes an empty screen.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+const navRef = createNavigationContainerRef();
+
 export default function App() {
   return (
     <SafeAreaProvider style={{ backgroundColor: colors.bg }}>
@@ -35,6 +38,9 @@ export default function App() {
                   <NavigationContainer
                     theme={navTheme}
                     linking={linking}
+                    onReady={() => updateEdgeColors(navRef.getRootState())}
+                    onStateChange={updateEdgeColors}
+                    ref={navRef}
                     documentTitle={{ formatter: () => 'Salony' }}
                   >
                     <StatusBar style="light" />

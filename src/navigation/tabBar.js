@@ -11,7 +11,7 @@ import { colors } from '../theme/colors';
 
 export function useTabScreenOptions(icons) {
   const insets = useSafeAreaInsets();
-  const bottom = Math.max(insets.bottom, 8);
+  const bottom = Math.max(insets.bottom, 14);
   return ({ route }) => ({
     headerShown: false,
     tabBarActiveTintColor: colors.primary,
