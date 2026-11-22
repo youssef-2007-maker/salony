@@ -89,6 +89,8 @@ Barbers set their salon's pin from the dashboard or salon editor by tapping "Use
 ## Web app (live site)
 
 Live at **https://salony.youssefhamad086.workers.dev**
+Install page for the Instagram bio: **https://salony.youssefhamad086.workers.dev/install**
+(PWA + App Store/Play plan, links and device checklist: `NATIVE_LAUNCH.md`)
 
 Production runs for free (no card) on **Netlify** (website + API as a serverless
 function) with the data in **Turso** (hosted SQLite, kept permanently).

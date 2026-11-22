@@ -1,8 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { withTabTransition } from './tabTransition';
+import { useTabScreenOptions } from './tabBar';
 import { createAppStack, stackScreenOptions, modalScreenOptions } from './stack';
-import { Ionicons } from '@expo/vector-icons';
 import BarberDashboardScreen from '../screens/barber/BarberDashboardScreen';
 import BarberBookingsScreen from '../screens/barber/BarberBookingsScreen';
 import BarberAnalyticsScreen from '../screens/barber/BarberAnalyticsScreen';
@@ -23,11 +22,6 @@ import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 const Stack = createAppStack();
-const DashboardTab = withTabTransition(BarberDashboardScreen);
-const BookingsTab = withTabTransition(BarberBookingsScreen);
-const InsightsTab = withTabTransition(BarberAnalyticsScreen);
-const GrowTab = withTabTransition(BarberPremiumScreen);
-const ProfileTab = withTabTransition(BarberProfileScreen);
 
 const ICONS = {
   Dashboard: 'speedometer',
@@ -38,35 +32,14 @@ const ICONS = {
 };
 
 function BarberTabs() {
+  const screenOptions = useTabScreenOptions(ICONS);
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: 64,
-          paddingTop: 6,
-          paddingBottom: 8,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons
-            name={focused ? ICONS[route.name] : `${ICONS[route.name]}-outline`}
-            color={color}
-            size={size}
-          />
-        ),
-      })}
-    >
-      <Tab.Screen name="Dashboard" component={DashboardTab} />
-      <Tab.Screen name="Bookings" component={BookingsTab} />
-      <Tab.Screen name="Insights" component={InsightsTab} />
-      <Tab.Screen name="Grow" component={GrowTab} />
-      <Tab.Screen name="Profile" component={ProfileTab} />
+    <Tab.Navigator screenOptions={screenOptions}>
+      <Tab.Screen name="Dashboard" component={BarberDashboardScreen} />
+      <Tab.Screen name="Bookings" component={BarberBookingsScreen} />
+      <Tab.Screen name="Insights" component={BarberAnalyticsScreen} />
+      <Tab.Screen name="Grow" component={BarberPremiumScreen} />
+      <Tab.Screen name="Profile" component={BarberProfileScreen} />
     </Tab.Navigator>
   );
 }

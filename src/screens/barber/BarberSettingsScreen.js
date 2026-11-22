@@ -69,7 +69,7 @@ export default function BarberSettingsScreen({ navigation }) {
             <Text style={{ flex: 1, color: colors.text }}>Require deposit at booking</Text>
             <Switch value={!!salon.deposit_required}
               onValueChange={(v) => update('deposit_required', v ? 1 : 0)}
-              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" />
+              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" activeThumbColor="#fff" />
           </View>
           {salon.deposit_required ? (
             <>
@@ -89,7 +89,7 @@ export default function BarberSettingsScreen({ navigation }) {
             <Text style={{ flex: 1, color: colors.text }}>Offer at-home service</Text>
             <Switch value={!!salon.offers_at_home}
               onValueChange={(v) => update('offers_at_home', v ? 1 : 0)}
-              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" />
+              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" activeThumbColor="#fff" />
           </View>
           {salon.offers_at_home ? (
             <>

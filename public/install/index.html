@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Get Salony</title>
+<meta name="description" content="Book salons and barbers near you in seconds. Add Salony to your home screen." />
+<meta name="theme-color" content="#651331" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Salony" />
+<meta property="og:title" content="Get Salony" />
+<meta property="og:description" content="Book salons and barbers near you in seconds." />
+<meta property="og:image" content="/icon-512.png" />
+<link rel="preload" as="image" href="/brand/logo-tile.png" />
+<style>
+  :root {
+    --brand: #7D1A3D; --deep: #651331; --cream: #FAF6F2; --ink: #1B1B1B; --muted: #6F6A66;
+    --line: #E6E1DC; --card: #fff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; color: var(--ink); background: var(--cream);
+    -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  .page { min-height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+
+  /* Top: brand */
+  .hero {
+    background: var(--deep); color: var(--cream); text-align: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 44px) 24px 40px;
+  }
+  .tile { width: 96px; height: 96px; border-radius: 22px; display: block; margin: 0 auto 18px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -.4px; margin: 0; }
+  .tag { margin: 6px 0 0; font-size: 16px; opacity: .8; }
+
+  /* Bottom: sheet */
+  .sheet {
+    flex: 1; background: var(--cream); margin-top: -18px; border-radius: 22px 22px 0 0;
+    padding: 26px 22px calc(env(safe-area-inset-bottom, 0px) + 22px); display: flex; flex-direction: column;
+  }
+  .perks { list-style: none; padding: 0; margin: 0 0 24px; }
+  .perks li { display: flex; align-items: center; gap: 14px; padding: 9px 0; font-size: 15px; color: var(--ink); }
+  .perks svg { flex: none; width: 22px; height: 22px; color: var(--brand); }
+
+  .cta {
+    display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    height: 54px; border: 0; border-radius: 15px; background: var(--brand); color: #fff;
+    font: inherit; font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer;
+    transition: transform .12s ease, opacity .12s ease;
+  }
+  .cta:active { transform: scale(.98); opacity: .85; }
+  .cta:focus-visible, .ghost:focus-visible, .link:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  .cta svg { width: 20px; height: 20px; }
+  .ghost {
+    display: block; text-align: center; margin-top: 14px; padding: 10px; color: var(--muted);
+    font-size: 15px; text-decoration: none; background: none; border: 0; font-family: inherit; width: 100%;
+  }
+  .ghost b { color: var(--brand); font-weight: 600; }
+
+  .steps { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 16px; margin-bottom: 18px; }
+  .steps h2 { font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
+  .step { display: flex; align-items: center; gap: 14px; padding: 11px 0; font-size: 15px; line-height: 1.35; }
+  .step + .step { border-top: 1px solid var(--line); }
+  .num {
+    flex: none; width: 26px; height: 26px; border-radius: 13px; background: #F2EEEA; color: var(--brand);
+    font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  .ico { display: inline-flex; vertical-align: -5px; width: 22px; height: 22px; color: #0A84FF; }
+  .ico svg { width: 22px; height: 22px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 7px; background: #F2EEEA; font-weight: 600; font-size: 14px; }
+  .note { font-size: 13px; color: var(--muted); text-align: center; margin: 0 0 16px; line-height: 1.45; }
+  .done { text-align: center; padding: 8px 0 18px; }
+  .done svg { width: 44px; height: 44px; color: #2E7D5B; }
+  .done p { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
+  .qr { width: 168px; height: 168px; display: block; margin: 4px auto 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
+  .copied { color: #2E7D5B !important; }
+  [hidden] { display: none !important; }
+  .spacer { flex: 1; min-height: 8px; }
+  @media (prefers-reduced-motion: reduce) { .cta { transition: none; } }
+  /* Shorter screens (most iPhones, and in-app browsers with their own bars):
+     keep the action above the fold. */
+  @media (max-height: 820px) {
+    .hero { padding-top: calc(env(safe-area-inset-top, 0px) + 26px); padding-bottom: 32px; }
+    .tile { width: 72px; height: 72px; border-radius: 17px; margin-bottom: 12px; }
+    h1 { font-size: 26px; }
+    .tag { font-size: 15px; }
+    .sheet { padding-top: 18px; }
+    .perks { margin-bottom: 14px; }
+    .perks li { padding: 5px 0; font-size: 14px; }
+    .steps { margin-bottom: 12px; }
+    .step { padding: 8px 0; }
+    .ghost { margin-top: 6px; }
+  }
+  /* In-app browsers on iPhone: the steps matter more than the pitch. */
+  body.compact .perks { display: none; }
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="hero">
+    <img class="tile" src="/brand/logo-tile.png" alt="Salony" width="96" height="96" />
+    <h1>Salony</h1>
+    <p class="tag">Salons and barbers, booked in seconds.</p>
+  </section>
+
+  <section class="sheet">
+    <ul class="perks" aria-label="What you get">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Find salons and barbers near you</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>See live wait times before you go</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Book in a few taps, earn rewards</li>
+    </ul>
+
+    <!-- Every panel below is hidden until the script picks the one that fits
+         this phone and browser. Without JavaScript, the "web" panel shows. -->
+
+    <!-- Android Chrome / Samsung Internet / Edge: real install prompt -->
+    <div id="p-prompt" hidden>
+      <button class="cta" id="btn-install" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Install Salony
+      </button>
+      <p class="note" style="margin-top:12px">Free · Takes a second · No app store needed</p>
+    </div>
+
+    <!-- Installed (just now, or detected) -->
+    <div id="p-installed" hidden>
+      <div class="done">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.7 2.7L16 10"/></svg>
+        <p>Salony is on your home screen</p>
+      </div>
+      <p class="note">Open it from your home screen any time.</p>
+      <a class="cta" href="/?source=install">Open Salony</a>
+    </div>
+
+    <!-- Android, but no prompt available: menu instructions -->
+    <div id="p-android-menu" hidden>
+      <div class="steps">
+        <h2>Add Salony to your home screen</h2>
+        <div class="step"><span class="num">1</span><span>Tap <span class="pill">⋮</span> at the top right of the browser</span></div>
+        <div class="step"><span class="num">2</span><span>Tap <span class="pill">Install app</span> or <span class="pill">Add to Home screen</span></span></div>
+        <div class="step"><span class="num">3</span><span>Tap <span class="pill">Install</span></span></div>
+      </div>
+    </div>
+
+    <!-- Android in-app browser (Instagram, Facebook…): hand off to Chrome -->
+    <div id="p-android-inapp" hidden>
+      <a class="cta" id="btn-chrome" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        Open in Chrome to install
+      </a>
+      <p class="note" style="margin-top:14px">If nothing happens, tap <b>⋮</b> at the top right, then <b>Open in Chrome</b> (or <b>Open in external browser</b>).</p>
+    </div>
+
+    <!-- iPhone in an in-app browser (Instagram, Facebook, TikTok…) -->
+    <div id="p-ios-inapp" hidden>
+      <div class="steps">
+        <h2>First, open this page in Safari</h2>
+        <div class="step"><span class="num">1</span><span>Tap <span class="pill">•••</span> at the top right of this screen</span></div>
+        <div class="step"><span class="num">2</span><span>Tap <span class="pill">Open in external browser</span></span></div>
+        <div class="step"><span class="num">3</span><span>Safari opens — follow the steps there to add Salony</span></div>
+      </div>
+      <button class="cta" id="btn-copy" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>
+        <span id="copy-label">Copy link instead</span>
+      </button>
+      <p class="note" style="margin-top:12px">Then open Safari, tap the address bar and paste.</p>
+    </div>
+
+    <!-- iPhone Safari / Chrome / other iOS browsers: Add to Home Screen -->
+    <div id="p-ios" hidden>
+      <div class="steps">
+        <h2>Add Salony to your home screen</h2>
+        <div class="step" id="ios-step-1"><span class="num">1</span><span id="ios-step-1-text"></span></div>
+        <div class="step"><span class="num" id="ios-n2">2</span><span>Scroll down and tap <span class="pill">Add to Home Screen</span> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></span></div>
+        <div class="step"><span class="num" id="ios-n3">3</span><span id="ios-step-3-text">Tap <span class="pill">Add</span></span></div>
+      </div>
+      <p class="note">Salony then opens full screen from your home screen, like any other app.</p>
+    </div>
+
+    <!-- Computer: send it to the phone -->
+    <div id="p-desktop" hidden>
+      <img class="qr" src="/install/qr.svg" alt="QR code linking to this page" />
+      <p class="note">Scan with your phone's camera to get Salony.</p>
+    </div>
+
+    <div class="spacer"></div>
+    <a class="ghost" id="web" href="/?source=install-web">Or <b>continue in the browser</b></a>
+  </section>
+</main>
+
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) {
+    ['p-prompt', 'p-installed', 'p-android-menu', 'p-android-inapp', 'p-ios-inapp', 'p-ios', 'p-desktop']
+      .forEach(function (p) { $(p).hidden = p !== id; });
+  }
+
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  // Already running as the installed app: go straight in.
+  if (standalone) { location.replace('/?source=homescreen'); return; }
+
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|TikTok|musical_ly|Bytedance|Snapchat|Twitter|LinkedInApp|Line\//i.test(ua);
+  var iosOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+  // Safari's version (the OS version in the UA is frozen at 18 on iOS 26).
+  var safariMajor = (function () { var m = ua.match(/Version\/(\d+)/); return m ? parseInt(m[1], 10) : 0; })();
+
+  // Service worker: required by Chrome/Android before it offers installation.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+
+  var deferred = null;
+
+  function iosSteps() {
+    var shareIcon = '<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>';
+    var step1;
+    if (iosOtherBrowser) {
+      step1 = 'Tap the Share button ' + shareIcon + ' in the address bar';
+    } else if (safariMajor >= 26) {
+      step1 = 'Tap <span class="pill">•••</span> next to the address bar, then <span class="pill">Share</span> ' + shareIcon;
+    } else {
+      step1 = 'Tap the Share button ' + shareIcon + ' at the bottom of Safari';
+    }
+    $('ios-step-1-text').innerHTML = step1;
+    if (safariMajor >= 26 && !iosOtherBrowser) {
+      $('ios-step-3-text').innerHTML = 'Keep <span class="pill">Open as Web App</span> on and tap <span class="pill">Add</span>';
+    }
+    show('p-ios');
+  }
+
+  if (isIOS) {
+    if (inApp) {
+      document.body.classList.add('compact');
+      show('p-ios-inapp');
+      $('btn-copy').addEventListener('click', function () {
+        var url = location.origin + '/install';
+        var done = function () { $('copy-label').textContent = 'Link copied'; $('btn-copy').classList.add('copied'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { prompt('Copy this link:', url); });
+        } else { prompt('Copy this link:', url); }
+      });
+    } else {
+      iosSteps();
+    }
+  } else if (isAndroid) {
+    if (inApp) {
+      // Android's documented way for a page to ask the system to open a URL
+      // in a specific browser. Only runs when the person taps the button.
+      var target = location.host + '/install';
+      $('btn-chrome').href = 'intent://' + target + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
+        encodeURIComponent('https://' + target) + ';end';
+      show('p-android-inapp');
+    } else {
+      // Give the browser a moment to offer its install prompt; otherwise show
+      // the menu route (also covers Firefox and browsers without the prompt).
+      show('p-android-menu');
+      if (navigator.getInstalledRelatedApps) {
+        navigator.getInstalledRelatedApps().then(function (apps) {
+          if (apps && apps.length) show('p-installed');
+        }).catch(function () {});
+      }
+    }
+  } else {
+    show('p-desktop');
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    if (!isIOS && !inApp) show('p-prompt');
+  });
+  $('btn-install').addEventListener('click', function () {
+    if (!deferred) { show('p-android-menu'); return; }
+    deferred.prompt();
+    deferred.userChoice.then(function (choice) {
+      deferred = null;
+      if (choice && choice.outcome === 'accepted') show('p-installed');
+    }).catch(function () {});
+  });
+  window.addEventListener('appinstalled', function () { show('p-installed'); });
+})();
+</script>
+</body>
+</html>

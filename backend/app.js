@@ -145,6 +145,16 @@ if (HAS_WEB) {
   app.get('/', (_req, res) => res.json({ ok: true, service: 'salony-backend' }));
 }
 
+// The API is also mounted at the root for older native clients. A browser
+// opening an app screen URL such as /bookings must get the web app, not JSON,
+// so page navigations skip the root-mounted API.
+app.use((req, res, next) => {
+  if (HAS_WEB && req.method === 'GET' && (req.headers.accept || '').includes('text/html')) {
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(path.join(WEB_DIR, 'index.html'));
+  }
+  next();
+});
 app.use(api);
 
 // Browser navigations to unknown paths get the web app (SPA fallback);

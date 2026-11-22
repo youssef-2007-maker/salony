@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing, typography } from '../theme/colors';
 import { api } from '../api/client';
+import BackButton from '../components/BackButton';
 
 export default function MessagesScreen({ navigation }) {
   const [threads, setThreads] = useState([]);
@@ -27,6 +28,7 @@ export default function MessagesScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
+        <BackButton navigation={navigation} />
         <Text style={styles.title}>Messages</Text>
       </View>
       <FlatList

@@ -2,62 +2,150 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
-    <title>Salony — Book salons & barbers</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Salony</title>
     <meta name="description" content="Find nearby salons and barbers in Egypt and book in seconds." />
-    <meta name="theme-color" content="#651331" />
+    <meta name="theme-color" content="#7D1A3D" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Salony" />
+    <meta name="application-name" content="Salony" />
+    <!-- iPhone launch screens (shown while an installed Salony opens). -->
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1320x2868.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1260x2736.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/launch-828x1792.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/launch-750x1334.png" />
     <meta property="og:title" content="Salony" />
     <meta property="og:description" content="Find nearby salons and barbers in Egypt and book in seconds." />
     <meta property="og:image" content="/icon-512.png" />
     <style id="expo-reset">
-      html, body { height: 100%; width: 100%; }
-      /* App feel: no page scroll, no sideways scroll, no bounce, no zoom. */
+      :root { --brand: #7D1A3D; --brand-deep: #651331; --bg: #FAF6F2; --ring: rgba(125, 26, 61, 0.22); }
+      html, body { height: 100%; width: 100%; margin: 0; }
+      /* App feel: no page scroll, no sideways scroll, no rubber-band, no zoom. */
       html, body {
         overflow: hidden;
         overscroll-behavior: none;
         touch-action: pan-x pan-y;
         -webkit-text-size-adjust: 100%;
         -webkit-tap-highlight-color: transparent;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
-      body { background: #FAF6F2; position: fixed; inset: 0; }
-      #root { overflow-x: hidden; }
-      * { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
-      /* Tapping a text field must not zoom the page (iOS zooms below 16px). */
-      input, textarea, select { font-size: 16px !important; touch-action: manipulation; }
-      /* Tap feedback for every button/card (React Native Pressables render as
-         focusable divs on the web). */
-      div[tabindex="0"], a[href] {
-        transition: opacity 0.15s ease, transform 0.15s ease;
-        -webkit-user-select: none; user-select: none;
+      body { background: var(--bg); position: fixed; inset: 0; }
+      #root { display: flex; height: 100%; flex: 1; overflow-x: hidden; }
+      * { touch-action: pan-x pan-y; }
+
+      /* Interface text is not selectable (tapping a button never highlights a
+         word); fields and anything marked selectable still are. */
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      input, textarea, [contenteditable="true"] {
+        -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+      }
+
+      /* ---- Text fields ----------------------------------------------------
+         No browser blue/orange outline, no iOS inner shadow, no default
+         appearance. Focus is shown with a soft Salony-maroon ring instead, so
+         it stays visible for keyboard and screen-reader users. 16px text stops
+         iPhones zooming into a field when it is tapped. */
+      input, textarea, select {
+        font-size: 16px !important;
+        touch-action: manipulation;
+        -webkit-appearance: none; appearance: none;
+        background-clip: padding-box;
         outline: none;
+        border-radius: inherit;
+        caret-color: var(--brand);
+        transition: box-shadow 0.15s ease;
       }
-      div[tabindex="0"]:active, a[href]:active { opacity: 0.7; transform: scale(0.97); }
+      input::-webkit-search-decoration, input::-webkit-search-cancel-button { -webkit-appearance: none; }
+      input:focus, textarea:focus, select:focus { outline: none; }
+      input:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
+      /* Icon + input rows: the whole row lights up, not the bare input. */
+      [data-field] { transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
+      [data-field]:focus-within {
+        border-color: var(--brand) !important;
+        background-color: #fff !important;
+        box-shadow: 0 0 0 3px var(--ring);
+      }
+      [data-field] input, [data-field] input:focus-visible { box-shadow: none !important; }
+      /* Autofill (password managers): keep our colours instead of the yellow/blue fill. */
+      input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #1B1B1B;
+        transition: background-color 600000s 0s, color 600000s 0s;
+      }
+
+      /* ---- Touch feedback for buttons, rows and cards ----------------------
+         (React Native Pressables render as focusable divs on the web.) */
+      div[tabindex="0"], a[href] {
+        transition: opacity 0.12s ease, transform 0.12s ease;
+        outline: none;
+        cursor: default;
+      }
+      div[tabindex="0"]:active, a[href]:active { opacity: 0.72; transform: scale(0.98); }
+      /* Keyboard users still get a clear focus indicator. */
+      div[tabindex="0"]:focus-visible, a[href]:focus-visible {
+        outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px;
+      }
+      @media (hover: hover) and (pointer: fine) { div[tabindex="0"], a[href] { cursor: pointer; } }
+
+      /* Scrollbars belong to desktop sites, not phone apps. */
+      * { scrollbar-width: none; }
+      *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+      /* Installed on iPhone the status bar sits on top of the app: give it a
+         solid brand backdrop so the clock and battery are readable on every
+         screen (light and dark headers alike). */
+      @media all and (display-mode: standalone) {
+        body::after {
+          content: ''; position: fixed; top: 0; left: 0; right: 0;
+          height: env(safe-area-inset-top, 0px); background: var(--brand);
+          z-index: 2147483647; pointer-events: none;
+        }
+      }
+
+      /* Launch screen: identical to the iPhone launch image, removed the moment
+         the app is ready. No spinner. */
+      #boot {
+        position: fixed; inset: 0; z-index: 2147483646;
+        background: var(--brand-deep);
+        display: flex; align-items: center; justify-content: center;
+      }
+      #boot img { height: 84px; width: auto; }
+
       @media (prefers-reduced-motion: reduce) {
-        div[tabindex="0"], a[href] { transition: none; }
+        *, *::before, *::after { transition: none !important; animation: none !important; }
         div[tabindex="0"]:active, a[href]:active { transform: none; }
       }
-      #root { display: flex; height: 100%; flex: 1; }
-      /* On wide screens, show the app as a phone-width column. */
+
+      /* On tablets / desktops, show the app as a phone-width column. */
       @media (min-width: 600px) {
-        body { background: #651331; }
-        #root { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,.35); background: #FAF6F2; }
+        body { background: var(--brand-deep); }
+        #root { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,.35); background: var(--bg); }
       }
     </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run Salony.</noscript>
+    <div id="boot" aria-hidden="true"><img src="/brand/logo-mark-cream.png" alt="" /></div>
     <div id="root"></div>
     <script>
-      // Block pinch-zoom (iOS Safari ignores user-scalable=no). Double-tap zoom is
-      // already disabled by touch-action in the CSS above.
       (function () {
+        // Pinch-zoom off (iOS Safari ignores user-scalable=no). Double-tap zoom
+        // is already off via touch-action above.
         var opts = { passive: false };
         ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
           document.addEventListener(t, function (e) { e.preventDefault(); }, opts);
@@ -65,17 +153,35 @@
         document.addEventListener('touchmove', function (e) {
           if (e.touches && e.touches.length > 1) e.preventDefault();
         }, opts);
-        // Ctrl/Cmd + wheel or +/- zoom on desktop browsers.
         document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, opts);
         document.addEventListener('keydown', function (e) {
           if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].indexOf(e.key) !== -1) e.preventDefault();
         });
+        // iOS Safari only applies :active styles when a touch listener exists.
+        document.addEventListener('touchstart', function () {}, { passive: true });
+        // Never leave the launch screen up forever if something goes wrong.
+        setTimeout(function () { var b = document.getElementById('boot'); if (b) b.remove(); }, 8000);
+
+        // Service worker. Updates download in the background and are applied
+        // only while the app is in the background (or on next launch), so a
+        // customer is never reloaded in the middle of booking.
+        if (!('serviceWorker' in navigator)) return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').then(function (reg) {
+            function applyWhenHidden() {
+              if (document.visibilityState === 'hidden' && reg.waiting) reg.waiting.postMessage('SKIP_WAITING');
+            }
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState === 'visible') reg.update().catch(function () {});
+              applyWhenHidden();
+            });
+          }).catch(function () {});
+          var hadController = !!navigator.serviceWorker.controller;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (hadController && document.visibilityState === 'hidden') location.reload();
+          });
+        });
       })();
-      // iOS Safari only applies :active styles when a touch listener exists.
-      document.addEventListener('touchstart', function () {}, { passive: true });
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });
-      }
     </script>
   </body>
 </html>

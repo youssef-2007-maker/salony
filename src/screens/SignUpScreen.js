@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   Pressable,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing, typography } from '../theme/colors';
 import { useAuth } from '../state/AuthContext';
+import FormField from '../components/FormField';
 
 export default function SignUpScreen({ navigation }) {
   const { signup } = useAuth();
@@ -32,8 +32,8 @@ export default function SignUpScreen({ navigation }) {
       setError('Name, email and password are required.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('Password needs 8+ characters with letters and numbers.');
       return;
     }
     setBusy(true);
@@ -83,7 +83,8 @@ export default function SignUpScreen({ navigation }) {
           </View>
 
           <View style={[styles.card, shadow.card]}>
-            <Field icon="person-outline" placeholder="Full name" value={name} onChangeText={setName} />
+            <Field icon="person-outline" placeholder="Full name" value={name} onChangeText={setName}
+              autoComplete="name" textContentType="name" autoCapitalize="words" />
             <Field
               icon="mail-outline"
               placeholder="Email"
@@ -92,6 +93,8 @@ export default function SignUpScreen({ navigation }) {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
             />
             <Field
               icon="call-outline"
@@ -99,6 +102,8 @@ export default function SignUpScreen({ navigation }) {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
             />
             <Field
               icon="lock-closed-outline"
@@ -106,6 +111,10 @@ export default function SignUpScreen({ navigation }) {
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="new-password"
+              textContentType="newPassword"
             />
             {role === 'customer' && (
               <Field
@@ -136,13 +145,8 @@ export default function SignUpScreen({ navigation }) {
   );
 }
 
-function Field({ icon, ...rest }) {
-  return (
-    <View style={styles.fieldWrap}>
-      <Ionicons name={icon} size={18} color={colors.textMuted} />
-      <TextInput {...rest} placeholderTextColor={colors.textMuted} style={styles.input} />
-    </View>
-  );
+function Field(props) {
+  return <FormField {...props} />;
 }
 
 function RoleTile({ icon, label, caption, active, onPress }) {

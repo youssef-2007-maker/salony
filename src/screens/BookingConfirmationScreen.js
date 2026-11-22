@@ -39,13 +39,13 @@ export default function BookingConfirmationScreen({ route, navigation }) {
         />
         <PrimaryButton
           title="Back to home"
+          variant="secondary"
           onPress={() =>
             navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] })
           }
           style={{
             alignSelf: 'stretch',
             marginTop: spacing.md,
-            backgroundColor: colors.surfaceMuted,
           }}
         />
       </ScrollView>

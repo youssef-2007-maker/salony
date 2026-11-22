@@ -240,7 +240,7 @@ export default function BookingScreen({ route, navigation }) {
               <Ionicons name="home" size={18} color={colors.primary} />
               <Text style={styles.optTitle}>At-home service</Text>
               <Switch value={isAtHome} onValueChange={setIsAtHome}
-                trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" />
+                trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" activeThumbColor="#fff" />
             </View>
             <Text style={styles.optHint}>
               Barber comes to you. Extra fee: {salon.atHomeFee} EGP.

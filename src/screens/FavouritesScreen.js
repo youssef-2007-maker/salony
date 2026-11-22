@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography } from '../theme/colors';
 import { useFavourites } from '../state/FavouritesContext';
 import SalonCard from '../components/SalonCard';
+import BackButton from '../components/BackButton';
 
 export default function FavouritesScreen({ navigation }) {
   const { list, refresh } = useFavourites();
@@ -17,6 +18,9 @@ export default function FavouritesScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
+      <View style={{ paddingHorizontal: spacing.lg }}>
+        <BackButton navigation={navigation} />
+      </View>
       <Text style={styles.title}>Favourites</Text>
       <FlatList
         data={list}

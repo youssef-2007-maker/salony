@@ -62,7 +62,7 @@ export default function LocationPickerScreen({ navigation }) {
         </Pressable>
       </View>
 
-      <View style={styles.searchWrap}>
+      <View dataSet={{ field: "" }} style={styles.searchWrap}>
         <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
           value={q}

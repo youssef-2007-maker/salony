@@ -7,6 +7,11 @@
 // Anything user-visible (icon, splash, name, bundle ID, store URLs) lives in
 // this file — eas.json only carries build/submit secrets and env vars.
 
+// Domain whose https links should open the store apps (universal links / app
+// links). Needs /.well-known/apple-app-site-association and assetlinks.json on
+// that domain before it works; see NATIVE_LAUNCH.md.
+const LINK_DOMAIN = process.env.SALONY_LINK_DOMAIN || 'salony.youssefhamad086.workers.dev';
+
 module.exports = ({ config }) => ({
   ...config,
   expo: {
@@ -38,6 +43,7 @@ module.exports = ({ config }) => ({
       // with Apple. com.salony.app is a placeholder.
       bundleIdentifier: process.env.SALONY_IOS_BUNDLE_ID || 'com.salony.app',
       buildNumber: '1',
+      associatedDomains: [`applinks:${LINK_DOMAIN}`],
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
           'Salony uses your location to recommend nearby salons and barbers.',
@@ -58,6 +64,8 @@ module.exports = ({ config }) => ({
       },
       package: process.env.SALONY_ANDROID_PACKAGE || 'com.salony.app',
       versionCode: 1,
+      // Only what features use: location (nearby salons), camera + photos (AI
+      // hairstyle try-on, review photos). Microphone is never used.
       permissions: [
         'ACCESS_COARSE_LOCATION',
         'ACCESS_FINE_LOCATION',
@@ -65,11 +73,24 @@ module.exports = ({ config }) => ({
         'READ_EXTERNAL_STORAGE',
         'READ_MEDIA_IMAGES',
       ],
+      blockedPermissions: ['android.permission.RECORD_AUDIO'],
+      intentFilters: [
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: LINK_DOMAIN, pathPrefix: '/' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
     },
 
     web: {
       favicon: './assets/favicon.png',
       bundler: 'metro',
+      name: 'Salony',
+      shortName: 'Salony',
+      themeColor: '#7D1A3D',
+      backgroundColor: '#651331',
     },
 
     plugins: [

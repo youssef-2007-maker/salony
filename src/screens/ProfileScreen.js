@@ -111,12 +111,12 @@ export default function ProfileScreen({ navigation }) {
           <SettingRow
             icon="notifications-outline" label="Push notifications"
             right={<Switch value={notifications} onValueChange={setNotifications}
-              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" />}
+              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" activeThumbColor="#fff" />}
           />
           <SettingRow
             icon="alarm-outline" label="Appointment reminders" divider={false}
             right={<Switch value={reminders} onValueChange={setReminders}
-              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" />}
+              trackColor={{ true: colors.primary, false: colors.disabled }} thumbColor="#fff" activeThumbColor="#fff" />}
           />
         </View>
 

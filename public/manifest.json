@@ -1,16 +1,30 @@
 {
-  "name": "Salony — Book salons & barbers",
+  "id": "/",
+  "name": "Salony",
   "short_name": "Salony",
   "description": "Find nearby salons and barbers in Egypt and book in seconds.",
-  "start_url": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/?source=homescreen",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone"],
   "orientation": "portrait",
   "background_color": "#651331",
-  "theme_color": "#651331",
+  "theme_color": "#7D1A3D",
+  "categories": ["lifestyle", "beauty", "shopping"],
+  "prefer_related_applications": false,
+  "related_applications": [
+    { "platform": "webapp", "url": "https://salony.youssefhamad086.workers.dev/manifest.json" }
+  ],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screens/home.png", "sizes": "1170x1992", "type": "image/png", "form_factor": "narrow", "label": "Find salons and barbers near you" },
+    { "src": "/screens/salon.png", "sizes": "1170x1992", "type": "image/png", "form_factor": "narrow", "label": "See services, prices and live wait times" },
+    { "src": "/screens/booking.png", "sizes": "1170x1992", "type": "image/png", "form_factor": "narrow", "label": "Book in a few taps" }
   ]
 }

@@ -5,10 +5,10 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  TextInput,
   FlatList,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,10 +17,15 @@ import { categories } from '../data/salons';
 import SalonCard from '../components/SalonCard';
 import CategoryCard from '../components/CategoryCard';
 import SectionHeader from '../components/SectionHeader';
+import InstallNudge from '../components/InstallNudge';
 import { api } from '../api/client';
 import { useLocation } from '../state/LocationContext';
 import { useAuth } from '../state/AuthContext';
 import { useLoyalty } from '../state/LoyaltyContext';
+
+const LOGO_MARK = require('../../assets/brand/logo-mark-white.png');
+// Horizontal rails: vertical padding so card shadows aren't clipped by the rail.
+const RAIL = { paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: 14 };
 
 export default function HomeScreen({ navigation }) {
   const { coords, label, source, refresh: refreshLocation } = useLocation();
@@ -85,17 +90,13 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <Pressable
-          style={[styles.searchBar, shadow.card]}
+          style={styles.searchBar}
           onPress={() => navigation.navigate('Search')}
+          accessibilityRole="search"
+          accessibilityLabel="Search salons and services"
         >
           <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput
-            placeholder="Search salons, services…"
-            placeholderTextColor={colors.textMuted}
-            style={styles.searchInput}
-            editable={false}
-            pointerEvents="none"
-          />
+          <Text style={styles.searchInput} numberOfLines={1}>Search salons, services…</Text>
         </Pressable>
       </SafeAreaView>
 
@@ -105,6 +106,7 @@ export default function HomeScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <InstallNudge />
         <View style={styles.hero}>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>
@@ -118,7 +120,7 @@ export default function HomeScreen({ navigation }) {
             </Pressable>
           </View>
           <View style={styles.heroImg}>
-            <Ionicons name="cut" size={48} color="#fff" />
+            <Image source={LOGO_MARK} style={styles.heroMark} resizeMode="contain" accessibilityIgnoresInvertColors />
           </View>
         </View>
 
@@ -145,7 +147,7 @@ export default function HomeScreen({ navigation }) {
               keyExtractor={(d) => String(d.id)}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+              contentContainerStyle={RAIL}
               renderItem={({ item }) => (
                 <Pressable
                   style={[styles.dealCard, shadow.card]}
@@ -174,7 +176,7 @@ export default function HomeScreen({ navigation }) {
               keyExtractor={(s) => s.id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+              contentContainerStyle={RAIL}
               renderItem={({ item }) => (
                 <SalonCard
                   salon={item}
@@ -205,7 +207,7 @@ export default function HomeScreen({ navigation }) {
             keyExtractor={(s) => s.id}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+            contentContainerStyle={RAIL}
             renderItem={({ item }) => (
               <SalonCard
                 salon={item}
@@ -282,7 +284,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  searchInput: { flex: 1, marginLeft: 8, color: colors.text, fontSize: 14 },
+  searchInput: { flex: 1, marginLeft: 8, color: colors.textMuted, fontSize: 15 },
 
   hero: {
     marginTop: spacing.lg,
@@ -304,14 +306,13 @@ const styles = StyleSheet.create({
   },
   heroBtnText: { color: colors.primary, fontWeight: '800' },
   heroImg: {
-    width: 110,
+    width: 96,
     height: 110,
-    borderRadius: 55,
-    backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: spacing.md,
   },
+  heroMark: { width: 64, height: 98, opacity: 0.9 },
 
   catGrid: {
     paddingHorizontal: spacing.lg,

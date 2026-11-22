@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,17 @@ import { useLocation } from '../state/LocationContext';
 export default function SearchScreen({ navigation }) {
   const { coords } = useLocation();
   const [q, setQ] = useState('');
+  const inputRef = useRef(null);
+
+  // Open the keyboard once the screen has finished sliding in (focusing
+  // mid-animation makes mobile browsers jump the layout).
+  useEffect(() => {
+    let done = false;
+    const focus = () => { if (!done) { done = true; inputRef.current?.focus(); } };
+    const unsub = navigation.addListener('transitionEnd', (e) => { if (!e.data?.closing) focus(); });
+    const fallback = setTimeout(focus, 450);
+    return () => { unsub(); clearTimeout(fallback); };
+  }, [navigation]);
   const [activeCat, setActiveCat] = useState(null);
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +68,7 @@ export default function SearchScreen({ navigation }) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <View style={styles.searchWrap}>
+        <View dataSet={{ field: "" }} style={styles.searchWrap}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
             value={q}
@@ -65,7 +76,12 @@ export default function SearchScreen({ navigation }) {
             placeholder="Search salons, services…"
             placeholderTextColor={colors.textMuted}
             style={styles.input}
-            autoFocus
+            ref={inputRef}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            enterKeyHint="search"
+            inputMode="search"
           />
           {q.length > 0 && (
             <Pressable onPress={() => setQ('')}>
@@ -78,7 +94,8 @@ export default function SearchScreen({ navigation }) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}
+        style={{ flexGrow: 0, flexShrink: 0 }}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: 'center' }}
       >
         <CatChip label="All" active={!activeCat} onPress={() => setActiveCat(null)} />
         {categories.map((c) => (
