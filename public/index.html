@@ -46,10 +46,19 @@
         text-rendering: optimizeLegibility;
       }
       /* No full-screen position:fixed container: on iOS 26 that leaves a gap
-         under the app. The page itself is white (the tab bar's colour), so any
-         area iOS adds below the app matches the tab bar; the app draws cream. */
-      html { height: 100%; background: #fff; }
-      body { height: 100%; background: #fff; }
+         under the app.
+         iOS 26 tints the status bar (and the fade it draws under it) from the
+         page's background-colour whenever it doesn't pick up #edge-top, and
+         always while switching screens. So the page colour is Salony maroon,
+         never white. The painted image is maroon on top and white on the
+         bottom half, so any area iOS adds below the app still matches the
+         white tab bar. The app itself draws cream over all of this. */
+      html, body {
+        height: 100%;
+        background-color: var(--brand);
+        background-image: linear-gradient(to bottom, var(--brand) 0, var(--brand) 50%, #fff 50%, #fff 100%);
+        background-attachment: fixed;
+      }
       #root { display: flex; height: 100%; min-height: 100%; flex: 1; overflow-x: hidden; background: var(--bg); }
 
       /* iOS 26 Safari and home-screen apps colour the status bar and the area
