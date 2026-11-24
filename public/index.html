@@ -61,6 +61,15 @@
       }
       #root { display: flex; height: 100%; min-height: 100%; flex: 1; overflow-x: hidden; background: var(--bg); }
 
+      /* Opened from the home screen, iOS sizes height:100% to stop above the
+         home-indicator area, so the app ended ~34px short of the bottom and the
+         tab bar then added its own safe-area padding on top of that, sitting
+         twice as high as it should. In that mode 100vh is the whole screen, so
+         use it and let the tab bar's padding do the rest. */
+      @media all and (display-mode: standalone) {
+        html, body, #root { height: 100vh; min-height: 100vh; }
+      }
+
       /* iOS 26 Safari and home-screen apps colour the status bar and the area
          under the app by sampling whatever touches the screen edges (the old
          theme-color tag is ignored). These two thin strips choose those colours:
