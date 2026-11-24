@@ -18,6 +18,8 @@ import SalonCard from '../components/SalonCard';
 import CategoryCard from '../components/CategoryCard';
 import SectionHeader from '../components/SectionHeader';
 import InstallNudge from '../components/InstallNudge';
+import BetaNotice from '../components/BetaNotice';
+import BetaBadge from '../components/BetaBadge';
 import { api } from '../api/client';
 import { useLocation } from '../state/LocationContext';
 import { useAuth } from '../state/AuthContext';
@@ -74,7 +76,10 @@ export default function HomeScreen({ navigation }) {
             hitSlop={6}
             style={{ flex: 1 }}
           >
-            <Text style={styles.locLabel}>Location</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={styles.locLabel}>Location</Text>
+              <BetaBadge onDark style={{ marginLeft: 8 }} />
+            </View>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Ionicons name="location" size={16} color="#fff" />
               <Text style={styles.locName} numberOfLines={1}>  {label}</Text>
@@ -106,6 +111,7 @@ export default function HomeScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <BetaNotice />
         <InstallNudge />
         <View style={styles.hero}>
           <View style={{ flex: 1 }}>

@@ -63,7 +63,7 @@ export default function SignUpScreen({ navigation }) {
           </Pressable>
 
           <Text style={styles.title}>Create account</Text>
-          <Text style={styles.subtitle}>Join Salony in a few seconds.</Text>
+          <Text style={styles.subtitle}>Join Salony early access in a few seconds.</Text>
 
           <View style={styles.roleRow}>
             <RoleTile

@@ -15,6 +15,8 @@ import { colors, radius, spacing } from '../theme/colors';
 import { useAuth } from '../state/AuthContext';
 import FormField from '../components/FormField';
 
+import BetaBadge from '../components/BetaBadge';
+
 const LOGO = require('../../assets/brand/logo-tile.png');
 
 export default function SignInScreen({ navigation }) {
@@ -61,7 +63,9 @@ export default function SignInScreen({ navigation }) {
               resizeMode="cover"
             />
             <Text style={styles.brandName}>Salony</Text>
+            <BetaBadge style={{ alignSelf: 'center', marginTop: 8 }} />
             <Text style={styles.brandTag}>Grooming, booked in seconds.</Text>
+            <Text style={styles.betaNote}>Early access: you're trying Salony before the full launch.</Text>
           </View>
 
           <Text style={styles.title} accessibilityRole="header">Welcome back</Text>
@@ -135,7 +139,8 @@ const styles = StyleSheet.create({
   brand: { alignItems: 'center', marginTop: 56, marginBottom: 40 },
   logo: { width: 76, height: 76, borderRadius: 19 },
   brandName: { fontSize: 26, fontWeight: '800', letterSpacing: -0.3, color: colors.text, marginTop: 16 },
-  brandTag: { color: colors.textMuted, marginTop: 4, fontSize: 15 },
+  brandTag: { color: colors.textMuted, marginTop: 8, fontSize: 15 },
+  betaNote: { color: colors.textMuted, marginTop: 6, fontSize: 12, textAlign: 'center' },
 
   title: { fontSize: 20, fontWeight: '700', color: colors.text, marginBottom: spacing.lg },
 

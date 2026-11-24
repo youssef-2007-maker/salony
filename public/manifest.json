@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Salony",
   "short_name": "Salony",
-  "description": "Find nearby salons and barbers in Egypt and book in seconds.",
+  "description": "Early access: find nearby salons and barbers in Egypt and book in seconds.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/?source=homescreen",

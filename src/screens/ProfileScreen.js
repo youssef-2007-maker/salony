@@ -69,10 +69,10 @@ export default function ProfileScreen({ navigation }) {
     { id: 'terms', icon: 'document-text-outline', label: 'Terms & Privacy',
       go: () => openUrl(extra.privacyPolicyUrl, 'Terms & Privacy') },
     { id: 'about', icon: 'information-circle-outline',
-      label: `Salony v${Constants?.expoConfig?.version || '1.0.0'}`,
+      label: `Salony v${Constants?.expoConfig?.version || '1.0.0'} · Early access (beta)`,
       go: () => Alert.alert(
         'About Salony',
-        `Version ${Constants?.expoConfig?.version || '1.0.0'}\nEnvironment: ${extra.env || 'development'}\nAPI: ${extra.apiUrl || 'http://localhost:4000'}`,
+        `Early access (beta). This is not the final version of Salony, so some things may change.\n\nVersion ${Constants?.expoConfig?.version || '1.0.0'}\nEnvironment: ${extra.env || 'development'}\nAPI: ${extra.apiUrl || 'http://localhost:4000'}`,
       ),
     },
   ];
@@ -155,7 +155,7 @@ export default function ProfileScreen({ navigation }) {
           </Text>
         </Pressable>
 
-        <Text style={styles.version}>Salony v{Constants?.expoConfig?.version || '1.0.0'} · {source.toUpperCase()} location</Text>
+        <Text style={styles.version}>Salony v{Constants?.expoConfig?.version || '1.0.0'} · Early access beta · {source.toUpperCase()} location</Text>
       </ScrollView>
     </SafeAreaView>
   );
