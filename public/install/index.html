@@ -100,6 +100,8 @@
     .step { padding: 8px 0; }
     .ghost { margin-top: 6px; }
   }
+  /* Short looping video showing the steps for this phone. */
+  .howto { display: block; width: 100%; max-width: 340px; aspect-ratio: 4 / 5; margin: 0 auto 16px; border-radius: 18px; background: var(--brand); object-fit: cover; }
   /* In-app browsers on iPhone: the steps matter more than the pitch. */
   body.compact .perks { display: none; }
 </style>
@@ -126,6 +128,7 @@
 
     <!-- Android Chrome / Samsung Internet / Edge: real install prompt -->
     <div id="p-prompt" hidden>
+      <video class="howto" data-src="/install/howto-android.mp4" poster="/install/howto-android.jpg" muted loop playsinline preload="none" aria-label="Video: how to add Salony to your home screen"></video>
       <button class="cta" id="btn-install" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Install Salony
@@ -145,6 +148,7 @@
 
     <!-- Android, but no prompt available: menu instructions -->
     <div id="p-android-menu" hidden>
+      <video class="howto" data-src="/install/howto-android.mp4" poster="/install/howto-android.jpg" muted loop playsinline preload="none" aria-label="Video: how to add Salony to your home screen"></video>
       <div class="steps">
         <h2>Add Salony to your home screen</h2>
         <div class="step"><span class="num">1</span><span>Tap <span class="pill">⋮</span> at the top right of the browser</span></div>
@@ -155,6 +159,7 @@
 
     <!-- Android in-app browser (Instagram, Facebook…): hand off to Chrome -->
     <div id="p-android-inapp" hidden>
+      <video class="howto" data-src="/install/howto-android.mp4" poster="/install/howto-android.jpg" muted loop playsinline preload="none" aria-label="Video: how to add Salony to your home screen"></video>
       <a class="cta" id="btn-chrome" href="#">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
         Open in Chrome to install
@@ -164,6 +169,7 @@
 
     <!-- iPhone in an in-app browser (Instagram, Facebook, TikTok…) -->
     <div id="p-ios-inapp" hidden>
+      <video class="howto" data-src="/install/howto-ios.mp4" poster="/install/howto-ios.jpg" muted loop playsinline preload="none" aria-label="Video: how to add Salony to your home screen"></video>
       <div class="steps">
         <h2>First, open this page in Safari</h2>
         <div class="step"><span class="num">1</span><span>Tap <span class="pill">•••</span> at the top right of this screen</span></div>
@@ -179,6 +185,7 @@
 
     <!-- iPhone Safari / Chrome / other iOS browsers: Add to Home Screen -->
     <div id="p-ios" hidden>
+      <video class="howto" data-src="/install/howto-ios.mp4" poster="/install/howto-ios.jpg" muted loop playsinline preload="none" aria-label="Video: how to add Salony to your home screen"></video>
       <div class="steps">
         <h2>Add Salony to your home screen</h2>
         <div class="step" id="ios-step-1"><span class="num">1</span><span id="ios-step-1-text"></span></div>
@@ -205,7 +212,16 @@
   var $ = function (id) { return document.getElementById(id); };
   function show(id) {
     ['p-prompt', 'p-installed', 'p-android-menu', 'p-android-inapp', 'p-ios-inapp', 'p-ios', 'p-desktop']
-      .forEach(function (p) { $(p).hidden = p !== id; });
+      .forEach(function (p) {
+        $(p).hidden = p !== id;
+        // Only the visible panel's how-to video loads and plays.
+        var v = $(p).querySelector('video.howto');
+        if (!v) return;
+        if (p === id) {
+          if (!v.getAttribute('src')) v.setAttribute('src', v.getAttribute('data-src'));
+          var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+        } else { v.pause(); }
+      });
   }
 
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
