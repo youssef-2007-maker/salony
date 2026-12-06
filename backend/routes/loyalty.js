@@ -91,7 +91,9 @@ router.post('/redeem-quote', auth(), (req, res) => {
 });
 
 // POST /loyalty/subscribe  → Salony Plus (mocked payment)
-router.post('/subscribe', auth(), requireRole('customer'), requireSubscriptions, (req, res) => {
+router.post('/subscribe', auth(), requireRole('customer'), (req, res) => {
+  return res.status(410).json({ error: 'Salony Plus is no longer available.' });
+  // eslint-disable-next-line no-unreachable
   const now = new Date();
   const until = new Date(now.getTime() + 30 * 86400 * 1000).toISOString();
   db.prepare(`UPDATE users SET subscription_active = 1, subscription_until = ?,

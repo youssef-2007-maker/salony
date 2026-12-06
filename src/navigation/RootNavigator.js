@@ -15,7 +15,6 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 import FavouritesScreen from '../screens/FavouritesScreen';
 import MessagesScreen from '../screens/MessagesScreen';
 import ReferralScreen from '../screens/ReferralScreen';
-import PlusSubscriptionScreen from '../screens/PlusSubscriptionScreen';
 import ProductScreen from '../screens/ProductScreen';
 import CartScreen from '../screens/CartScreen';
 import ReviewScreen from '../screens/ReviewScreen';
@@ -82,7 +81,6 @@ export default function RootNavigator() {
       <Stack.Screen name="Favourites" component={FavouritesScreen} />
       <Stack.Screen name="Messages" component={MessagesScreen} />
       <Stack.Screen name="Referral" component={ReferralScreen} />
-      <Stack.Screen name="Plus" component={PlusSubscriptionScreen} />
       <Stack.Screen name="Product" component={ProductScreen} />
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen

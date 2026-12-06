@@ -6,7 +6,7 @@ import { colors, radius, shadow, spacing, typography } from '../theme/colors';
 import { useLoyalty } from '../state/LoyaltyContext';
 
 export default function RewardsScreen({ navigation }) {
-  const { points, tier, nextTier, lifetimeSpent, subscription, history, refresh } = useLoyalty();
+  const { points, tier, nextTier, lifetimeSpent, history, refresh } = useLoyalty();
   const [refreshing, setRefreshing] = React.useState(false);
 
   useEffect(() => { refresh(); }, [refresh]);
@@ -53,12 +53,6 @@ export default function RewardsScreen({ navigation }) {
             label="Refer a friend"
             sub="+50 pts each"
             onPress={() => navigation.navigate('Referral')}
-          />
-          <ActionBtn
-            icon="diamond"
-            label={subscription?.active ? 'Salony Plus' : 'Join Plus'}
-            sub={subscription?.active ? 'Active' : '99 EGP/mo'}
-            onPress={() => navigation.navigate('Plus')}
           />
         </View>
 

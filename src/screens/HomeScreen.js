@@ -139,10 +139,6 @@ export default function HomeScreen({ navigation }) {
             <Ionicons name="star" size={20} color={colors.primary} />
             <Text style={styles.quickLabel}>{points} pts</Text>
           </Pressable>
-          <Pressable style={[styles.quick, shadow.card]} onPress={() => navigation.navigate('Plus')}>
-            <Ionicons name="diamond" size={20} color={colors.primary} />
-            <Text style={styles.quickLabel}>Salony Plus</Text>
-          </Pressable>
         </View>
 
         {deals.length > 0 && (

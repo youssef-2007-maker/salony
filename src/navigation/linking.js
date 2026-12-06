@@ -43,7 +43,6 @@ const config = {
     Favourites: 'favourites',
     Messages: 'messages',
     Referral: 'refer',
-    Plus: 'plus',
     Product: 'shop/product/:productId',
     Cart: 'cart',
     LocationPicker: 'location',

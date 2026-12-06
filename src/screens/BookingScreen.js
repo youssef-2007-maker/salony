@@ -30,7 +30,7 @@ export default function BookingScreen({ route, navigation }) {
   const dates = useMemo(() => getUpcomingDates(14), []);
   const slots = useMemo(() => getDailySlots(), []);
   const { addBooking } = useBookings();
-  const { points, refresh: refreshLoyalty, subscription } = useLoyalty();
+  const { points, refresh: refreshLoyalty } = useLoyalty();
 
   const [salon, setSalon] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -100,12 +100,8 @@ export default function BookingScreen({ route, navigation }) {
   }
 
   const dealDiscount = salon.deal ? Math.round(baseGross * (salon.deal.pct / 100)) : 0;
-  const plusActive = subscription?.active && (subscription?.freeCuts > 0 || true);
-  const plusDiscount = subscription?.active
-    ? (subscription.freeCuts > 0 && groupSize === 1 ? service.price : Math.round((baseGross - dealDiscount) * 0.15))
-    : 0;
   const pointsDiscount = quote?.discount || 0;
-  const finalPrice = Math.max(0, baseGross - dealDiscount - plusDiscount - pointsDiscount);
+  const finalPrice = Math.max(0, baseGross - dealDiscount - pointsDiscount);
   const depositAmount = paymentsLive && salon.depositRequired ? Math.round(finalPrice * (salon.depositPct || 0.25)) : 0;
 
   const placeBooking = async (paidMethod) => {
@@ -322,10 +318,6 @@ export default function BookingScreen({ route, navigation }) {
           <Row label={`Service × ${groupSize}`} value={`${service.price * groupSize} EGP`} />
           {isAtHome && <Row label="At-home fee" value={`+${salon.atHomeFee} EGP`} />}
           {dealDiscount > 0 && <Row label={`Deal (${salon.deal.pct}% off)`} value={`−${dealDiscount} EGP`} good />}
-          {plusDiscount > 0 && (
-            <Row label={subscription?.freeCuts > 0 && groupSize === 1 ? 'Plus free cut' : 'Plus 15% off'}
-                 value={`−${plusDiscount} EGP`} good />
-          )}
           {pointsDiscount > 0 && <Row label={`Points (${redeemPoints})`} value={`−${pointsDiscount} EGP`} good />}
           {tip > 0 && <Row label="Tip" value={`+${tip} EGP`} />}
           <View style={styles.divider} />

@@ -6,6 +6,10 @@ const { isFutureDate } = require('../lib/validate');
 const { tierFor, PLUS_DISCOUNT_PCT, REFERRAL_BONUS } = require('./loyalty');
 const { stripEmails } = require('../lib/validate');
 
+// Salony Plus has been removed from the app. Kept as a switch, not deleted,
+// in case it comes back later.
+const SALONY_PLUS_ENABLED = false;
+
 const router = express.Router();
 
 function format(row) {
@@ -99,7 +103,8 @@ router.post('/', auth(), (req, res) => {
   let basePrice = svc.price * groups;
   if (atHome) basePrice += (salon.at_home_fee || 0);
 
-  // Apply discounts: deal, then Salony Plus, then points redemption
+  // Apply discounts: deal, then points redemption. (Salony Plus was removed;
+  // its discount stays switched off below.)
   const deal = db.prepare(`SELECT * FROM deals WHERE salon_id = ? AND active = 1
                            AND datetime(starts_at) <= datetime('now')
                            AND datetime(ends_at) >= datetime('now')
@@ -109,7 +114,7 @@ router.post('/', auth(), (req, res) => {
 
   let plusApplied = false;
   let freeCutUsed = false;
-  if (me.subscription_active && new Date(me.subscription_until) > new Date()) {
+  if (SALONY_PLUS_ENABLED && me.subscription_active && new Date(me.subscription_until) > new Date()) {
     if ((me.subscription_free_cuts || 0) > 0 && groups === 1) {
       // Use free cut credit — wipes out the service price (not extras)
       discount += Math.min(basePrice, svc.price);

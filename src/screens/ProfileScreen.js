@@ -21,7 +21,7 @@ async function openUrl(url, fallbackLabel) {
 export default function ProfileScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { label, source } = useLocation();
-  const { points, tier, subscription } = useLoyalty();
+  const { points, tier } = useLoyalty();
   const [notifications, setNotifications] = React.useState(true);
   const [reminders, setReminders] = React.useState(true);
   const [deleting, setDeleting] = React.useState(false);
@@ -55,7 +55,6 @@ export default function ProfileScreen({ navigation }) {
 
   const NAV = [
     { id: 'rewards', icon: 'star-outline', label: `Rewards · ${points} pts`, go: () => navigation.navigate('Tabs', { screen: 'Rewards' }) },
-    { id: 'plus', icon: 'diamond-outline', label: subscription?.active ? 'Salony Plus · Active' : 'Join Salony Plus', go: () => navigation.navigate('Plus') },
     { id: 'referral', icon: 'gift-outline', label: 'Refer a friend (+50 pts)', go: () => navigation.navigate('Referral') },
     { id: 'fav', icon: 'heart-outline', label: 'Favourites', go: () => navigation.navigate('Favourites') },
     { id: 'msg', icon: 'chatbubble-outline', label: 'Messages', go: () => navigation.navigate('Messages') },

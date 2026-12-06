@@ -155,8 +155,6 @@ export const api = {
   loyalty: () => request('/loyalty/me'),
   loyaltyTiers: () => request('/loyalty/tiers', { auth: false }),
   redeemQuote: (body) => request('/loyalty/redeem-quote', { method: 'POST', body }),
-  subscribePlus: () => request('/loyalty/subscribe', { method: 'POST' }),
-  unsubscribePlus: () => request('/loyalty/unsubscribe', { method: 'POST' }),
   applyReferral: (code) => request('/loyalty/apply-referral', { method: 'POST', body: { code } }),
 
   // marketplace
