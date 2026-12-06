@@ -2,10 +2,11 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db } = require('../db');
 const { sign, auth } = require('../middleware/auth');
-const { isEmail, str, passwordIssue } = require('../lib/validate');
+const { isEmail, str, passwordIssue, normalizePhone } = require('../lib/validate');
 
 const router = express.Router();
 
+const SUSPENDED = 'This account has been suspended. Contact Salony on Instagram @salony.egy.';
 const BCRYPT_ROUNDS = 12; // ~250ms/hash — strong without being painfully slow.
 
 function makeReferralCode(name, id) {
@@ -19,13 +20,16 @@ router.post('/signup', (req, res) => {
   const password = body.password;
   const name = str(body.name, { min: 1, max: 80 });
   const role = body.role;
-  const phone = str(body.phone, { max: 30 });
+  const phone = normalizePhone(body.phone);
   const referralCode = str(body.referralCode, { max: 40 });
 
   if (!email || !password || !name || !role) {
     return res.status(400).json({ error: 'email, password, name, role required' });
   }
   if (!isEmail(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+  if (!phone) {
+    return res.status(400).json({ error: 'Enter a valid mobile number, e.g. 01012345678.' });
+  }
   const pwIssue = passwordIssue(password);
   if (pwIssue) return res.status(400).json({ error: pwIssue });
   if (!['customer', 'barber'].includes(role)) {
@@ -42,7 +46,7 @@ router.post('/signup', (req, res) => {
   const createUser = db.transaction(() => {
     const info = db
       .prepare('INSERT INTO users (email, password_hash, name, role, phone) VALUES (?, ?, ?, ?, ?)')
-      .run(email, password_hash, name, role, phone || null);
+      .run(email, password_hash, name, role, phone);
     const id = info.lastInsertRowid;
 
     const code = makeReferralCode(name, id);
@@ -91,15 +95,18 @@ router.post('/login', (req, res) => {
   const dummy = '$2a$12$I2cFkaRRRKGwKLlen6EJQ.bDAJhor./uyk5c8EoJmcO/pQIRipwTO';
   const ok = bcrypt.compareSync(password, row ? row.password_hash : dummy);
   if (!row || !ok) return res.status(401).json({ error: 'Invalid credentials' });
+  if (row.is_disabled) return res.status(403).json({ error: SUSPENDED });
 
   const user = { id: row.id, email: row.email, name: row.name, role: row.role, phone: row.phone };
   res.json({ token: sign(user), user });
 });
 
 router.get('/me', auth(), (req, res) => {
-  const row = db.prepare('SELECT id, email, name, role, phone FROM users WHERE id = ?').get(req.user.sub);
+  const row = db.prepare('SELECT id, email, name, role, phone, is_disabled FROM users WHERE id = ?').get(req.user.sub);
   if (!row) return res.status(404).json({ error: 'User not found' });
-  res.json(row);
+  if (row.is_disabled) return res.status(401).json({ error: SUSPENDED });
+  const { is_disabled, ...user } = row;
+  res.json(user);
 });
 
 // DELETE /auth/me — permanent account deletion.

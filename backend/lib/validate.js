@@ -46,4 +46,20 @@ function passwordIssue(pw) {
   return null;
 }
 
-module.exports = { isEmail, str, intIn, num, isFutureDate, passwordIssue };
+// Mobile number → normalised string, or null if it isn't a real number.
+// Egyptian mobiles in any common form (01012345678, +20 10 1234 5678,
+// 0020..., Arabic digits) become "01012345678". Other countries are accepted
+// in international form (+ and 8–15 digits).
+function normalizePhone(v) {
+  if (typeof v !== 'string') return null;
+  let s = v.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+           .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+           .replace(/[\s\-().]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  const eg = s.match(/^(?:\+?20)?0?(1[0125]\d{8})$/);
+  if (eg) return '0' + eg[1];
+  if (/^\+\d{8,15}$/.test(s) && !s.startsWith('+20')) return s;
+  return null;
+}
+
+module.exports = { isEmail, str, intIn, num, isFutureDate, passwordIssue, normalizePhone };

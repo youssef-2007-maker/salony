@@ -90,6 +90,7 @@ router.post('/', auth(), (req, res) => {
   }
 
   const salon = db.prepare('SELECT * FROM salons WHERE id = ?').get(salonId);
+  if (!salon || salon.is_hidden) return res.status(404).json({ error: 'This salon is not taking bookings right now.' });
   const me = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.sub);
 
   const groups = Math.max(1, Math.min(10, parseInt(groupSize || 1, 10)));
@@ -258,13 +259,15 @@ router.patch('/:id/status', auth(), (req, res) => {
       }
     }
 
-    // On cancellation, refund redeemed points (once — guard on previous status).
-    if (status === 'cancelled' && row.status !== 'cancelled' && row.points_redeemed > 0) {
+    // On cancellation or decline, refund redeemed points (once — guard on previous status).
+    const ended = (st) => st === 'cancelled' || st === 'declined';
+    if (ended(status) && !ended(row.status) && row.points_redeemed > 0) {
       db.prepare('UPDATE users SET points = points + ? WHERE id = ?')
         .run(row.points_redeemed, row.customer_id);
       db.prepare(`INSERT INTO loyalty_ledger (user_id, salon_id, booking_id, delta, reason, note)
-                  VALUES (?, ?, ?, ?, 'refund', 'Cancelled booking - points refunded')`)
-                  .run(row.customer_id, row.salon_id, row.id, row.points_redeemed);
+                  VALUES (?, ?, ?, ?, 'refund', ?)`)
+                  .run(row.customer_id, row.salon_id, row.id, row.points_redeemed,
+                    status === 'declined' ? 'Declined booking - points refunded' : 'Cancelled booking - points refunded');
     }
   });
   apply();

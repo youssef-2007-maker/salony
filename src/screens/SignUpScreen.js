@@ -28,8 +28,16 @@ export default function SignUpScreen({ navigation }) {
 
   const onSubmit = async () => {
     setError(null);
-    if (!name.trim() || !email.trim() || !password) {
-      setError('Name, email and password are required.');
+    if (!name.trim() || !email.trim() || !phone.trim() || !password) {
+      setError('Name, email, mobile number and password are required.');
+      return;
+    }
+    const digits = phone
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/[^\d+]/g, '');
+    if (digits.replace(/\D/g, '').length < 10) {
+      setError('Enter a valid mobile number, e.g. 01012345678.');
       return;
     }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
@@ -42,7 +50,7 @@ export default function SignUpScreen({ navigation }) {
         name: name.trim(),
         email: email.trim(),
         password,
-        phone: phone.trim() || null,
+        phone: phone.trim(),
         role,
         referralCode: referral.trim() ? referral.trim().toUpperCase() : null,
       });
@@ -98,7 +106,7 @@ export default function SignUpScreen({ navigation }) {
             />
             <Field
               icon="call-outline"
-              placeholder="Phone (optional)"
+              placeholder="Mobile number, e.g. 01012345678"
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"

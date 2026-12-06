@@ -73,7 +73,7 @@ router.get('/', (req, res) => {
   const userLat = lat ? parseFloat(lat) : null;
   const userLng = lng ? parseFloat(lng) : null;
 
-  let rows = db.prepare('SELECT * FROM salons').all();
+  let rows = db.prepare('SELECT * FROM salons WHERE is_hidden = 0').all();
 
   if (q) {
     const needle = String(q).toLowerCase();
@@ -122,7 +122,7 @@ router.get('/recommended', (req, res) => {
   const userLng = lng ? parseFloat(lng) : null;
   const limit = Math.min(parseInt(req.query.limit || '6', 10), 20);
 
-  const rows = db.prepare('SELECT * FROM salons').all();
+  const rows = db.prepare('SELECT * FROM salons WHERE is_hidden = 0').all();
   const live = liveForSalons(rows);
   let salons = rows.map((r) => decorate(r, userLat, userLng, live.get(r.id)));
   salons.sort((a, b) => score(b) - score(a));
@@ -136,7 +136,7 @@ router.get('/featured', (req, res) => {
   const userLng = lng ? parseFloat(lng) : null;
   const limit = Math.min(parseInt(req.query.limit || '6', 10), 20);
   const rows = db
-    .prepare("SELECT * FROM salons WHERE featured_until IS NOT NULL AND featured_until > datetime('now')")
+    .prepare("SELECT * FROM salons WHERE is_hidden = 0 AND featured_until IS NOT NULL AND featured_until > datetime('now')")
     .all();
   const live = liveForSalons(rows);
   const salons = rows.map((r) => decorate(r, userLat, userLng, live.get(r.id)));
@@ -150,7 +150,7 @@ router.get('/:id', (req, res) => {
   const userLat = lat ? parseFloat(lat) : null;
   const userLng = lng ? parseFloat(lng) : null;
 
-  const salon = db.prepare('SELECT * FROM salons WHERE id = ?').get(req.params.id);
+  const salon = db.prepare('SELECT * FROM salons WHERE id = ? AND is_hidden = 0').get(req.params.id);
   if (!salon) return res.status(404).json({ error: 'Salon not found' });
 
   const services = db
@@ -168,7 +168,7 @@ router.get('/:id', (req, res) => {
 // GET /categories — distinct categories with counts
 router.get('/meta/categories', (req, res) => {
   const rows = db
-    .prepare('SELECT category, COUNT(*) AS count FROM salons GROUP BY category')
+    .prepare('SELECT category, COUNT(*) AS count FROM salons WHERE is_hidden = 0 GROUP BY category')
     .all();
   res.json(rows);
 });
@@ -198,7 +198,7 @@ router.get('/me/favourites', auth(), (req, res) => {
     .prepare(
       `SELECT s.* FROM salons s
        JOIN favourites f ON f.salon_id = s.id
-       WHERE f.user_id = ?`
+       WHERE f.user_id = ? AND s.is_hidden = 0`
     )
     .all(req.user.sub);
   const live = liveForSalons(rows);

@@ -28,6 +28,16 @@ const SECRET = RESOLVED || DEV_SECRET;
 // leaked token. Override with JWT_EXPIRES_IN if you add refresh tokens later.
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
+function isDisabled(userId) {
+  try {
+    const { db } = require('../db');
+    const r = db.prepare('SELECT is_disabled FROM users WHERE id = ?').get(userId);
+    return !r || !!r.is_disabled;
+  } catch {
+    return false; // column not migrated yet: never lock people out by mistake
+  }
+}
+
 function sign(user) {
   return jwt.sign(
     { sub: user.id, role: user.role, email: user.email, name: user.name },
@@ -46,10 +56,16 @@ function auth(required = true) {
     }
     try {
       req.user = jwt.verify(token, SECRET);
-      next();
     } catch (e) {
       return res.status(401).json({ error: 'Invalid token' });
     }
+    // Barber tokens are re-checked so an account the admin hides is cut off
+    // at once, not when its 7-day token runs out. (Customers are checked at
+    // sign-in and app start; skipping them saves a database trip per request.)
+    if (req.user.role === 'barber' && isDisabled(req.user.sub)) {
+      return res.status(401).json({ error: 'This account has been suspended.' });
+    }
+    next();
   };
 }
 

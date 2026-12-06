@@ -157,6 +157,7 @@ router.get('/salons', (req, res) => {
     address: s.address,
     hours: s.hours,
     isVerified: !!s.is_verified,
+    isHidden: !!s.is_hidden,
     ownerEmail: s.owner_email || null,
     ownerName: s.owner_name || null,
     services: num(s.service_count),
@@ -199,6 +200,7 @@ router.get('/salons/:id', (req, res) => {
     hours: s.hours,
     about: s.about,
     isVerified: !!s.is_verified,
+    isHidden: !!s.is_hidden,
     chairs: s.chairs,
     ownerEmail: s.owner_email || null,
     ownerName: s.owner_name || null,
@@ -241,6 +243,7 @@ function cleanSalonInput(body, { requireAll }) {
     out[k] = v;
   }
   if (body.isVerified !== undefined) out.is_verified = body.isVerified ? 1 : 0;
+  if (body.isHidden !== undefined) out.is_hidden = body.isHidden ? 1 : 0;
   if (body.chairs !== undefined) out.chairs = Math.max(1, Math.min(20, parseInt(body.chairs, 10) || 1));
   if (requireAll) {
     for (const k of ['name', 'category', 'address']) {
@@ -356,13 +359,53 @@ router.delete('/salons/:id/services/:serviceId', (req, res) => {
 router.get('/users', (req, res) => {
   const role = ['customer', 'barber'].includes(req.query.role) ? req.query.role : null;
   const q = String(req.query.q || '').trim().toLowerCase();
-  let rows = db.prepare(`SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at AS joined, u.points,
+  let rows = db.prepare(`SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at AS joined, u.points, u.is_disabled AS hidden,
       (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id) AS bookings,
       (SELECT MAX(b.date) FROM bookings b WHERE b.customer_id = u.id) AS lastBooking,
       (SELECT s.name FROM salons s WHERE s.owner_user_id = u.id) AS salonName
     FROM users u ${role ? 'WHERE u.role = ?' : ''} ORDER BY u.created_at DESC LIMIT 1000`).all(...(role ? [role] : []));
   if (q) rows = rows.filter((u) => [u.name, u.email, u.phone, u.salonName].some((v) => String(v || '').toLowerCase().includes(q)));
-  res.json(rows.map((u) => ({ ...u, bookings: num(u.bookings), points: num(u.points) })));
+  res.json(rows.map((u) => ({ ...u, hidden: !!u.hidden, bookings: num(u.bookings), points: num(u.points) })));
+});
+
+// Finds the account an admin action targets. Admin accounts can't be hidden
+// or deleted from here, so the owner can never lock themselves out.
+function targetUser(req, res) {
+  const u = db.prepare('SELECT id, email, name, role FROM users WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!u) { res.status(404).json({ error: 'Account not found' }); return null; }
+  if (adminEmails().includes(String(u.email).toLowerCase())) {
+    res.status(400).json({ error: 'Admin accounts can\'t be hidden or deleted.' }); return null;
+  }
+  return u;
+}
+
+// POST /admin/users/:id/hide  { hidden: true|false }
+// Hidden = suspended: can't sign in, and a barber's salon disappears from the
+// app for customers. Everything is kept, so un-hiding restores it all.
+router.post('/users/:id/hide', (req, res) => {
+  const u = targetUser(req, res);
+  if (!u) return;
+  const hidden = req.body && req.body.hidden === false ? 0 : 1;
+  db.transaction(() => {
+    db.prepare(`UPDATE users SET is_disabled = ?, disabled_at = ${hidden ? "datetime('now')" : 'NULL'} WHERE id = ?`).run(hidden, u.id);
+    db.prepare('UPDATE salons SET is_hidden = ? WHERE owner_user_id = ?').run(hidden, u.id);
+  })();
+  res.json({ ok: true, hidden: !!hidden });
+});
+
+// DELETE /admin/users/:id — permanent. A barber's salon is kept (hidden, no
+// owner) so past bookings and your stats stay correct; you can reassign it
+// or un-hide it from Salons.
+router.delete('/users/:id', (req, res) => {
+  const u = targetUser(req, res);
+  if (!u) return;
+  db.transaction(() => {
+    db.prepare('UPDATE salons SET owner_user_id = NULL, is_hidden = 1 WHERE owner_user_id = ?').run(u.id);
+    db.prepare('UPDATE barbers SET user_id = NULL WHERE user_id = ?').run(u.id);
+    db.prepare('UPDATE users SET referred_by = NULL WHERE referred_by = ?').run(u.id);
+    db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+  })();
+  res.json({ ok: true, deleted: true });
 });
 
 // GET /admin/bookings?status=&salonId=
@@ -377,6 +420,28 @@ router.get('/bookings', (req, res) => {
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY b.date DESC, b.id DESC LIMIT 500`).all(...args);
   res.json(rows);
+});
+
+// POST /admin/bookings/:id/status  { status: 'cancelled' | 'declined' }
+// Owner override for an upcoming booking. 'declined' = the salon can't take
+// it; 'cancelled' = called off. Points the customer spent on it are refunded.
+router.post('/bookings/:id/status', (req, res) => {
+  const status = req.body && req.body.status;
+  if (!['cancelled', 'declined'].includes(status)) return res.status(400).json({ error: 'status must be cancelled or declined' });
+  const row = db.prepare('SELECT id, status, customer_id, salon_id, points_redeemed FROM bookings WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!row) return res.status(404).json({ error: 'Booking not found' });
+  if (row.status !== 'upcoming') return res.status(400).json({ error: `This booking is already ${row.status === 'past' ? 'completed' : row.status}.` });
+  db.transaction(() => {
+    db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, row.id);
+    if (row.points_redeemed > 0) {
+      db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(row.points_redeemed, row.customer_id);
+      db.prepare(`INSERT INTO loyalty_ledger (user_id, salon_id, booking_id, delta, reason, note)
+                  VALUES (?, ?, ?, ?, 'refund', ?)`)
+        .run(row.customer_id, row.salon_id, row.id, row.points_redeemed,
+          status === 'declined' ? 'Declined booking - points refunded' : 'Cancelled booking - points refunded');
+    }
+  })();
+  res.json({ ok: true, status });
 });
 
 module.exports = router;

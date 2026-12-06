@@ -302,7 +302,7 @@ router.get('/me/tax.csv', auth(), requireRole('barber'), (req, res) => {
 // ─── Mini-site (public salon page) ─────────────────────────────
 
 router.get('/site/:handle', (req, res) => {
-  const salon = db.prepare(`SELECT * FROM salons WHERE handle = ?`).get(req.params.handle);
+  const salon = db.prepare(`SELECT * FROM salons WHERE handle = ? AND is_hidden = 0`).get(req.params.handle);
   if (!salon) return res.status(404).send('<h1>Not found</h1>');
   const services = db.prepare('SELECT * FROM services WHERE salon_id = ?').all(salon.id);
   const html = renderSite(salon, services);

@@ -20,14 +20,14 @@ async function j(method, path, body, token) {
 }
 const rnd = Math.random().toString(36).slice(2, 8);
 
-let r = await j('POST', '/auth/signup', { email: 'bad', password: 'short', name: 'X', role: 'customer' });
+let r = await j('POST', '/auth/signup', { email: 'bad', password: 'short', name: 'X', role: 'customer', phone: '01010000001' });
 ok(r.status === 400, 'signup rejects invalid email/password');
-r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'weakpass', name: 'No Digit', role: 'customer' });
+r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'weakpass', name: 'No Digit', role: 'customer', phone: '01010000002' });
 ok(r.status === 400, 'signup rejects password without a digit');
-r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'Strong123', name: 'Cust ' + rnd, role: 'customer' });
+r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'Strong123', name: 'Cust ' + rnd, role: 'customer', phone: '01010000003' });
 ok(r.status === 200 && r.d.token, 'customer signup works + returns token');
 const custToken = r.d.token;
-r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'Strong123', name: 'Dup', role: 'customer' });
+r = await j('POST', '/auth/signup', { email: `c_${rnd}@t.com`, password: 'Strong123', name: 'Dup', role: 'customer', phone: '01010000004' });
 ok(r.status === 409, 'duplicate email rejected (409)');
 
 r = await j('GET', '/loyalty/me', null, custToken);

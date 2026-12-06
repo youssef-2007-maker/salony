@@ -63,6 +63,8 @@ function migrate() {
   addSalon('walkin_queue', 'INTEGER NOT NULL DEFAULT 0');
   addSalon('walkin_updated_at', 'TEXT');
   addSalon('chairs', 'INTEGER NOT NULL DEFAULT 1');
+  // Admin can hide a salon from customers without deleting its history.
+  addSalon('is_hidden', 'INTEGER NOT NULL DEFAULT 0');
 
   // ── users columns ───────────────────────────────────────────────
   const userCols = columnsOf('users');
@@ -76,6 +78,9 @@ function migrate() {
   addUser('subscription_active', 'INTEGER NOT NULL DEFAULT 0');
   addUser('subscription_until', 'TEXT');
   addUser('subscription_free_cuts', 'INTEGER NOT NULL DEFAULT 0');
+  // Admin "hide" = suspended: can't sign in, salon hidden from customers.
+  addUser('is_disabled', 'INTEGER NOT NULL DEFAULT 0');
+  addUser('disabled_at', 'TEXT');
 
   // ── bookings columns ────────────────────────────────────────────
   const bkCols = columnsOf('bookings');

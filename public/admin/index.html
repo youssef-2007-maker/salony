@@ -111,6 +111,11 @@
   .st-upcoming { background: var(--warn-bg); color: var(--warn); }
   .st-past { background: var(--ok-bg); color: var(--ok); }
   .st-cancelled, .st-declined { background: #EEEBE8; color: #6B6560; }
+  .tag.off { background: var(--bad-bg); color: var(--bad); }
+  tr.off td { opacity: .6; }
+  tr.off td.acts { opacity: 1; }
+  td.acts { text-align: right; }
+  td.acts .btn { padding: 6px 10px; font-size: 12px; margin-left: 6px; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 700; }
 
   .bars-list { display: grid; gap: 10px; }
@@ -382,8 +387,8 @@
           <button class="btn" id="addSalon">+ Add salon</button></div></div>
         <div class="table-wrap">${rows.length ? `<table>
           <thead><tr><th>Salon</th><th>Owner</th><th>Live</th><th class="num">Services</th><th class="num">App customers</th><th class="num">App bookings</th><th class="num">Phone/WhatsApp</th><th class="num">Walk-ins</th><th class="num">Completed value</th></tr></thead>
-          <tbody>${rows.map((s) => `<tr class="click" data-id="${esc(s.id)}">
-            <td><b>${esc(s.name)}</b> ${s.isVerified ? '<span class="tag">Verified</span>' : ''}<div class="muted">${esc(s.category)} · ${esc(s.address)}</div></td>
+          <tbody>${rows.map((s) => `<tr class="click${s.isHidden ? ' off' : ''}" data-id="${esc(s.id)}">
+            <td><b>${esc(s.name)}</b> ${s.isVerified ? '<span class="tag">Verified</span>' : ''} ${s.isHidden ? '<span class="tag off">Hidden</span>' : ''}<div class="muted">${esc(s.category)} · ${esc(s.address)}</div></td>
             <td>${s.ownerEmail ? esc(s.ownerName) + '<div class="muted">' + esc(s.ownerEmail) + '</div>' : '<span class="muted">No owner</span>'}</td>
             <td>${livePill(s.live)}</td>
             <td class="num">${int(s.services)}</td><td class="num">${int(s.customers)}</td><td class="num">${int(s.bookings)}</td><td class="num">${int(s.offlineAppointments)}</td><td class="num">${int(s.walkinsServed)}</td><td class="num">${egp(s.completedValue)}</td>
@@ -424,6 +429,7 @@
           <label class="f">Opening hours</label><input class="input" name="hours" value="${esc(s.hours || '')}" placeholder="Open daily 11:00 AM – 11:00 PM" />
           <label class="f">About</label><textarea class="input" name="about" rows="3">${esc(s.about || '')}</textarea>
           <label class="f" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="isVerified" ${s.isVerified ? 'checked' : ''}/> Verified salon (shows a check mark)</label>
+          ${isNew ? '' : `<label class="f" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="isHidden" ${s.isHidden ? 'checked' : ''}/> Hidden from customers (no new bookings; history is kept)</label>`}
         </div>
         <div class="section"><div class="t">Location</div>
           <label class="f">Paste a Google Maps link or "lat, lng"</label><input class="input" id="maps" placeholder="https://maps.google.com/…@30.0866,31.3226,17z" />
@@ -487,6 +493,7 @@
         about: f.get('about'), lat: f.get('lat'), lng: f.get('lng'), chairs: f.get('chairs'),
         isVerified: !!f.get('isVerified'), ownerEmail: f.get('ownerEmail') || null,
       };
+      if (!isNew) body.isHidden = !!f.get('isHidden');
       const filled = svcRows.filter((v) => v.title || v.price);
       if (filled.some((v) => !v.title || v.price === '')) { $('#sErr').textContent = 'Each new service needs a name and a price.'; return; }
       $('#saveS').disabled = true; $('#sErr').textContent = '';
@@ -514,10 +521,34 @@
         <div class="head"><div><h2>Customers &amp; barbers</h2><div class="sub">${rows.length} ${isB ? 'barber' : 'customer'} account${rows.length === 1 ? '' : 's'}</div></div>
           <div class="row"><div class="seg" id="roleSeg"><button data-r="customer" class="${!isB ? 'on' : ''}">Customers</button><button data-r="barber" class="${isB ? 'on' : ''}">Barbers</button></div>
           <input class="input" id="pq" placeholder="Search name, email, phone…" style="width:240px" value="${esc(peopleQ)}" /></div></div>
-        <div class="table-wrap">${rows.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th>${isB ? '<th>Salon</th>' : '<th class="num">Bookings</th><th>Last booking</th><th class="num">Points</th>'}<th>Joined</th></tr></thead>
-          <tbody>${rows.map((u) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
+        <div class="table-wrap">${rows.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th>${isB ? '<th>Salon</th>' : '<th class="num">Bookings</th><th>Last booking</th><th class="num">Points</th>'}<th>Joined</th><th></th></tr></thead>
+          <tbody>${rows.map((u) => `<tr class="${u.hidden ? 'off' : ''}"><td><b>${esc(u.name)}</b> ${u.hidden ? '<span class="tag off">Hidden</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
             ${isB ? `<td>${u.salonName ? esc(u.salonName) : '<span class="muted">No salon yet</span>'}</td>` : `<td class="num">${int(u.bookings)}</td><td>${fmtDate(u.lastBooking)}</td><td class="num">${int(u.points)}</td>`}
-            <td>${fmtDate(u.joined)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nobody here yet.</div>'}</div>`;
+            <td>${fmtDate(u.joined)}</td>
+            <td class="acts"><button class="btn ghost" data-hide="${u.id}" data-on="${u.hidden ? 1 : 0}">${u.hidden ? 'Unhide' : 'Hide'}</button><button class="btn danger" data-delete="${u.id}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nobody here yet.</div>'}</div>`;
+      const byId = new Map(rows.map((u) => [String(u.id), u]));
+      document.querySelectorAll('[data-hide]').forEach((b) => b.addEventListener('click', async () => {
+        const u = byId.get(b.dataset.hide); const unhide = b.dataset.on === '1';
+        const what = u.role === 'barber'
+          ? (unhide ? `Unhide ${u.name}? They can sign in again${u.salonName ? ' and ' + u.salonName + ' shows in the app again' : ''}.` : `Hide ${u.name}? They won't be able to sign in${u.salonName ? ', and ' + u.salonName + ' disappears from the app for customers' : ''}. Nothing is deleted; you can unhide them later.`)
+          : (unhide ? `Unhide ${u.name}? They can sign in again.` : `Hide ${u.name}? They won't be able to sign in. Nothing is deleted; you can unhide them later.`);
+        if (!confirm(what)) return;
+        b.disabled = true;
+        try { await api(`/admin/users/${u.id}/hide`, { method: 'POST', body: { hidden: !unhide } }); toast(unhide ? 'Unhidden' : 'Hidden'); renderPeople(); }
+        catch (err) { toast(err.message); b.disabled = false; }
+      }));
+      document.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', async () => {
+        const u = byId.get(b.dataset.delete);
+        const note = u.role === 'barber'
+          ? (u.salonName ? `\n\n${u.salonName} is kept but hidden and left without an owner, so its booking history stays. You can reassign or unhide it in Salons.` : '')
+          : (u.bookings ? `\n\nTheir ${u.bookings} booking${u.bookings === 1 ? '' : 's'} will be deleted too.` : '');
+        const typed = prompt(`Permanently delete ${u.name}'s account (${u.email})? This can't be undone.${note}\n\nType DELETE to confirm.`);
+        if (typed == null) return;
+        if (typed.trim().toUpperCase() !== 'DELETE') { toast('Not deleted'); return; }
+        b.disabled = true;
+        try { await api(`/admin/users/${u.id}`, { method: 'DELETE' }); toast('Account deleted'); renderPeople(); }
+        catch (err) { toast(err.message); b.disabled = false; }
+      }));
       $('#roleSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { peopleRole = b.dataset.r; renderPeople(); } });
       let t;
       $('#pq').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { peopleQ = e.target.value; renderPeople(); }, 350); });
@@ -535,10 +566,22 @@
       $('#main').innerHTML = `
         <div class="head"><div><h2>Bookings</h2><div class="sub">${rows.length} shown (latest 500)</div></div>
           <div class="seg" id="bSeg">${opts.map(([k, l]) => `<button data-s="${k}" class="${k === bookingStatus ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-        <div class="table-wrap">${rows.length ? `<table><thead><tr><th>When</th><th>Salon</th><th>Customer</th><th>Service</th><th class="num">Price</th><th>Status</th></tr></thead>
+        <div class="table-wrap">${rows.length ? `<table><thead><tr><th>When</th><th>Salon</th><th>Customer</th><th>Service</th><th class="num">Price</th><th>Status</th><th></th></tr></thead>
           <tbody>${rows.map((b) => `<tr><td>${fmtDate(b.date)}<div class="muted">${esc(b.time)}</div></td><td>${esc(b.salon || '—')}</td>
             <td>${esc(b.customer || '—')}<div class="muted">${esc(b.customerEmail || '')}</div></td><td>${esc(b.service)}</td>
-            <td class="num">${egp(b.price)}</td><td>${statusPill(b.status)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No bookings yet.</div>'}</div>`;
+            <td class="num">${egp(b.price)}</td><td>${statusPill(b.status)}</td>
+            <td class="acts">${b.status === 'upcoming' ? `<button class="btn ghost" data-bk="${b.id}" data-to="declined">Decline</button><button class="btn danger" data-bk="${b.id}" data-to="cancelled">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No bookings yet.</div>'}</div>`;
+      const bkById = new Map(rows.map((b) => [String(b.id), b]));
+      document.querySelectorAll('[data-bk]').forEach((btn) => btn.addEventListener('click', async () => {
+        const b = bkById.get(btn.dataset.bk); const to = btn.dataset.to;
+        const msg = to === 'declined'
+          ? `Decline ${b.customer || 'this customer'}'s ${b.service} at ${b.salon} on ${b.date} ${b.time}? It shows as "Declined" in their app.`
+          : `Cancel ${b.customer || 'this customer'}'s ${b.service} at ${b.salon} on ${b.date} ${b.time}? It shows as "Cancelled" in their app.`;
+        if (!confirm(msg + ' Any points they used are refunded.')) return;
+        btn.disabled = true;
+        try { await api(`/admin/bookings/${b.id}/status`, { method: 'POST', body: { status: to } }); toast(to === 'declined' ? 'Booking declined' : 'Booking cancelled'); renderBookings(); }
+        catch (err) { toast(err.message); btn.disabled = false; }
+      }));
       $('#bSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { bookingStatus = b.dataset.s; renderBookings(); } });
     } catch (e) { failed(e); }
   }
