@@ -111,6 +111,15 @@
   .st-upcoming { background: var(--warn-bg); color: var(--warn); }
   .st-past { background: var(--ok-bg); color: var(--ok); }
   .st-cancelled, .st-declined { background: #EEEBE8; color: #6B6560; }
+  .pics { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .pic { position: relative; width: 104px; height: 78px; border-radius: 10px; overflow: hidden; background: var(--grid); border: 1px solid var(--line); }
+  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic.logo { width: 78px; }
+  .pic .x { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; line-height: 22px; padding: 0; }
+  .pic.add { display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--brand-2); font-weight: 700; font-size: 12px; text-align: center; border-style: dashed; }
+  .pic.add:hover { background: var(--brand-soft); }
+  .pic.busy { opacity: .5; pointer-events: none; }
+  .mini-logo { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; vertical-align: middle; margin-right: 8px; }
   .tag.off { background: var(--bad-bg); color: var(--bad); }
   tr.off td { opacity: .6; }
   tr.off td.acts { opacity: 1; }
@@ -388,7 +397,7 @@
         <div class="table-wrap">${rows.length ? `<table>
           <thead><tr><th>Salon</th><th>Owner</th><th>Live</th><th class="num">Services</th><th class="num">App customers</th><th class="num">App bookings</th><th class="num">Phone/WhatsApp</th><th class="num">Walk-ins</th><th class="num">Completed value</th></tr></thead>
           <tbody>${rows.map((s) => `<tr class="click${s.isHidden ? ' off' : ''}" data-id="${esc(s.id)}">
-            <td><b>${esc(s.name)}</b> ${s.isVerified ? '<span class="tag">Verified</span>' : ''} ${s.isHidden ? '<span class="tag off">Hidden</span>' : ''}<div class="muted">${esc(s.category)} · ${esc(s.address)}</div></td>
+            <td>${s.logoUrl ? `<img class="mini-logo" src="${API + esc(s.logoUrl)}" alt="">` : ''}<b>${esc(s.name)}</b> ${s.isVerified ? '<span class="tag">Verified</span>' : ''} ${s.isHidden ? '<span class="tag off">Hidden</span>' : ''}<div class="muted">${esc(s.category)} · ${esc(s.address)}</div></td>
             <td>${s.ownerEmail ? esc(s.ownerName) + '<div class="muted">' + esc(s.ownerEmail) + '</div>' : '<span class="muted">No owner</span>'}</td>
             <td>${livePill(s.live)}</td>
             <td class="num">${int(s.services)}</td><td class="num">${int(s.customers)}</td><td class="num">${int(s.bookings)}</td><td class="num">${int(s.offlineAppointments)}</td><td class="num">${int(s.walkinsServed)}</td><td class="num">${egp(s.completedValue)}</td>
@@ -402,6 +411,26 @@
   }
 
   function closeDrawer() { $('#drawerRoot').innerHTML = ''; }
+  // Resize a picture so its longest side is at most `max` px, as JPEG
+  // (PNG for logos, to keep transparent backgrounds).
+  function shrinkImage(file, max) {
+    return new Promise((resolve, reject) => {
+      if (!/^image\//.test(file.type)) return reject(new Error(`${file.name} is not a picture`));
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const png = max <= 512 && file.type === 'image/png';
+        resolve(c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Couldn't read ${file.name}. Try a JPG or PNG.`)); };
+      img.src = url;
+    });
+  }
   function parseMapsLink(text) {
     const m = String(text).match(/@?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
     return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
@@ -426,10 +455,25 @@
             <div><label class="f">Chairs</label><input class="input" name="chairs" type="number" min="1" max="20" value="${esc(s.chairs || 1)}" /></div>
           </div>
           <label class="f">Address</label><input class="input" name="address" required value="${esc(s.address)}" />
+          <label class="f">Salon phone (customers see a Call button)</label><input class="input" name="phone" type="tel" placeholder="${esc(s.ownerPhone ? 'Empty = owner\'s mobile ' + s.ownerPhone : '01012345678')}" value="${esc(s.phone || '')}" />
           <label class="f">Opening hours</label><input class="input" name="hours" value="${esc(s.hours || '')}" placeholder="Open daily 11:00 AM – 11:00 PM" />
           <label class="f">About</label><textarea class="input" name="about" rows="3">${esc(s.about || '')}</textarea>
           <label class="f" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="isVerified" ${s.isVerified ? 'checked' : ''}/> Verified salon (shows a check mark)</label>
           ${isNew ? '' : `<label class="f" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="isHidden" ${s.isHidden ? 'checked' : ''}/> Hidden from customers (no new bookings; history is kept)</label>`}
+        </div>
+        <div class="section"><div class="t">Pictures</div>
+          ${isNew ? '<div class="muted">Create the salon first, then add its logo and photos.</div>' : `
+          <div class="grid2">
+            <div><label class="f">Logo</label><div class="pics">${s.logoUrl
+              ? `<div class="pic logo"><img src="${API + esc(s.logoUrl)}" alt="Logo"><button type="button" class="x" data-img="${esc(s.logoUrl.split('/').pop())}" title="Remove">✕</button></div>`
+              : `<label class="pic logo add">+ Logo<input type="file" accept="image/*" data-kind="logo" hidden></label>`}</div></div>
+            <div><label class="f">Cover photo (top of the salon page)</label><div class="pics">${s.coverUrl
+              ? `<div class="pic"><img src="${API + esc(s.coverUrl)}" alt="Cover"><button type="button" class="x" data-img="${esc(s.coverUrl.split('/').pop())}" title="Remove">✕</button></div>`
+              : `<label class="pic add">+ Cover<input type="file" accept="image/*" data-kind="cover" hidden></label>`}</div></div>
+          </div>
+          <label class="f">Photos (${(s.photos || []).length}/12)</label>
+          <div class="pics">${(s.photos || []).map((p) => `<div class="pic"><img src="${API + esc(p.url)}" alt=""><button type="button" class="x" data-img="${p.id}" title="Remove">✕</button></div>`).join('')}
+            ${(s.photos || []).length < 12 ? '<label class="pic add">+ Add photos<input type="file" accept="image/*" multiple data-kind="photo" hidden></label>' : ''}</div>`}
         </div>
         <div class="section"><div class="t">Location</div>
           <label class="f">Paste a Google Maps link or "lat, lng"</label><input class="input" id="maps" placeholder="https://maps.google.com/…@30.0866,31.3226,17z" />
@@ -485,13 +529,34 @@
       catch (err) { $('#sErr').textContent = err.message; }
     });
 
+    // Pictures: shrink in the browser, then upload one at a time.
+    document.querySelectorAll('#sf input[type=file][data-kind]').forEach((inp) => inp.addEventListener('change', async () => {
+      const files = [...inp.files]; if (!files.length) return;
+      const box = inp.closest('.pic'); box.classList.add('busy');
+      let done = 0;
+      try {
+        for (const file of files) {
+          const dataUrl = await shrinkImage(file, inp.dataset.kind === 'logo' ? 512 : 1600);
+          await api(`/admin/salons/${encodeURIComponent(id)}/images`, { method: 'POST', body: { kind: inp.dataset.kind, dataUrl } });
+          done++;
+        }
+        toast(done === 1 ? 'Picture added' : `${done} pictures added`);
+      } catch (err) { toast(err.message); }
+      salonDrawer(id); renderSalons();
+    }));
+    document.querySelectorAll('#sf [data-img]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Remove this picture?')) return;
+      try { await api(`/admin/salons/${encodeURIComponent(id)}/images/${b.dataset.img}`, { method: 'DELETE' }); toast('Picture removed'); salonDrawer(id); renderSalons(); }
+      catch (err) { toast(err.message); }
+    }));
+
     $('#sf').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
       const body = {
         name: f.get('name'), category: f.get('category'), address: f.get('address'), hours: f.get('hours'),
         about: f.get('about'), lat: f.get('lat'), lng: f.get('lng'), chairs: f.get('chairs'),
-        isVerified: !!f.get('isVerified'), ownerEmail: f.get('ownerEmail') || null,
+        isVerified: !!f.get('isVerified'), ownerEmail: f.get('ownerEmail') || null, phone: f.get('phone') || null,
       };
       if (!isNew) body.isHidden = !!f.get('isHidden');
       const filled = svcRows.filter((v) => v.title || v.price);

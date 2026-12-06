@@ -4,6 +4,7 @@ const { auth } = require('../middleware/auth');
 const { paymentsEnabled, requirePayments } = require('../lib/features');
 const { isFutureDate } = require('../lib/validate');
 const { tierFor, PLUS_DISCOUNT_PCT, REFERRAL_BONUS } = require('./loyalty');
+const { stripEmails } = require('../lib/validate');
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ function format(row) {
     id: row.id,
     salonId: row.salon_id,
     salonName: row.salon_name,
-    address: row.salon_address,
+    address: stripEmails(row.salon_address),
     serviceId: row.service_id,
     serviceTitle: row.service_title,
     barberId: row.barber_id,

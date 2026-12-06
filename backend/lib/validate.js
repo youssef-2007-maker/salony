@@ -62,4 +62,21 @@ function normalizePhone(v) {
   return null;
 }
 
-module.exports = { isEmail, str, intIn, num, isFutureDate, passwordIssue, normalizePhone };
+// A salon's number may also be an Egyptian landline (02 2345 6789 → 0223456789).
+function normalizeContactPhone(v) {
+  const mobile = normalizePhone(v);
+  if (mobile) return mobile;
+  if (typeof v !== 'string') return null;
+  let s = v.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\s\-().]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  const land = s.match(/^(?:\+?20)?0?([2-9]\d{7,8})$/);
+  return land ? '0' + land[1] : null;
+}
+
+// Anything that looks like an email address inside free text.
+const EMAIL_IN_TEXT = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/gi;
+const hasEmail = (v) => typeof v === 'string' && new RegExp(EMAIL_IN_TEXT.source, 'i').test(v);
+const stripEmails = (v) =>
+  typeof v === 'string' ? v.replace(EMAIL_IN_TEXT, '').replace(/\s{2,}/g, ' ').replace(/^[\s,·\-|]+|[\s,·\-|]+$/g, '') : v;
+
+module.exports = { isEmail, str, intIn, num, isFutureDate, passwordIssue, normalizePhone, normalizeContactPhone, hasEmail, stripEmails };

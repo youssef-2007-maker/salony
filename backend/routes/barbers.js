@@ -1,6 +1,7 @@
 const express = require('express');
 const { db } = require('../db');
 const { auth, requireRole } = require('../middleware/auth');
+const { hasEmail } = require('../lib/validate');
 
 const { liveForSalons, MANUAL_STATUS_HOURS } = require('../lib/live');
 const { MANUAL_STATUSES, parseDurationMin, parseClockMin } = require('../lib/waitTime');
@@ -178,6 +179,9 @@ router.patch('/me/salon', auth(), requireRole('barber'), (req, res) => {
   const salon = db.prepare('SELECT * FROM salons WHERE owner_user_id = ?').get(req.user.sub);
   if (!salon) return res.status(404).json({ error: 'No salon owned' });
   const { name, category, address, lat, lng, hours, about, priceLabel, tags } = req.body || {};
+  if ([name, address, about].some(hasEmail)) {
+    return res.status(400).json({ error: "Please don't put an email address in the salon's name, address or about text." });
+  }
   db.prepare(
     `UPDATE salons SET
        name = COALESCE(?, name),
@@ -211,6 +215,9 @@ router.post('/me/salon', auth(), requireRole('barber'), (req, res) => {
   if (existing) return res.status(409).json({ error: 'Already owns a salon', id: existing.id });
 
   const { id, name, category, address, lat, lng, hours, about } = req.body || {};
+  if ([name, address, about].some(hasEmail)) {
+    return res.status(400).json({ error: "Please don't put an email address in the salon's name, address or about text." });
+  }
   if (!id || !name || !category || !address || lat == null || lng == null) {
     return res.status(400).json({ error: 'id, name, category, address, lat, lng required' });
   }

@@ -4,6 +4,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth, requireRole } = require('../middleware/auth');
 const { generateCopy, aiAvailable } = require('../ai/llm');
+const { stripEmails } = require('../lib/validate');
 
 const router = express.Router();
 
@@ -18,12 +19,12 @@ router.get('/deals', (req, res) => {
   const rows = db.prepare(`
     SELECT d.*, s.name AS salon_name, s.address, s.lat, s.lng, s.rating, s.review_count
     FROM deals d JOIN salons s ON s.id = d.salon_id
-    WHERE d.active = 1
+    WHERE d.active = 1 AND s.is_hidden = 0
       AND datetime(d.starts_at) <= datetime('now')
       AND datetime(d.ends_at) >= datetime('now')
     ORDER BY d.pct DESC
   `).all();
-  res.json(rows);
+  res.json(rows.map((r) => ({ ...r, address: stripEmails(r.address) })));
 });
 
 router.get('/me/deals', auth(), requireRole('barber'), (req, res) => {
@@ -332,7 +333,7 @@ function renderSite(salon, services) {
       .cta{display:block;background:#7D1A3D;color:#fff;text-align:center;padding:16px;border-radius:12px;text-decoration:none;font-weight:800;margin-top:24px}
       footer{text-align:center;color:#6F6A66;font-size:12px;padding:24px}
     </style></head><body>
-    <div class="hero"><h1>${salon.name}</h1><p>${salon.category} · ${salon.address}</p></div>
+    <div class="hero"><h1>${salon.name}</h1><p>${salon.category} · ${stripEmails(salon.address)}</p></div>
     <main>
       <div class="card">
         <h3 style="margin-top:0">About</h3>

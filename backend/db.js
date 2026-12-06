@@ -65,6 +65,11 @@ function migrate() {
   addSalon('chairs', 'INTEGER NOT NULL DEFAULT 1');
   // Admin can hide a salon from customers without deleting its history.
   addSalon('is_hidden', 'INTEGER NOT NULL DEFAULT 0');
+  // Contact number customers can call (the owner's email is never shown).
+  addSalon('phone', 'TEXT');
+  // Current logo / cover picture (ids in salon_images).
+  addSalon('logo_image_id', 'INTEGER');
+  addSalon('cover_image_id', 'INTEGER');
 
   // ── users columns ───────────────────────────────────────────────
   const userCols = columnsOf('users');
@@ -97,6 +102,16 @@ function migrate() {
   addBk('paid_method', 'TEXT');
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS salon_images (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      salon_id TEXT NOT NULL REFERENCES salons(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('logo','cover','photo')),
+      mime TEXT NOT NULL,
+      data TEXT NOT NULL,              -- base64; images are resized before upload
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_salon_images_salon ON salon_images(salon_id, kind);
     CREATE TABLE IF NOT EXISTS promotions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       salon_id TEXT NOT NULL REFERENCES salons(id) ON DELETE CASCADE,

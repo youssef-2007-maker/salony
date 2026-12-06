@@ -3,6 +3,9 @@ const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 
 const { liveForSalons } = require('../lib/live');
+const { stripEmails } = require('../lib/validate');
+
+const imageUrl = (id) => (id ? `/salon-images/${id}` : null);
 
 const router = express.Router();
 
@@ -39,9 +42,10 @@ function decorate(salon, lat, lng, live) {
   const deal = activeDeal(salon.id);
   return {
     id: salon.id,
-    name: salon.name,
+    name: stripEmails(salon.name),
     category: salon.category,
-    address: salon.address,
+    // Emails are never shown to customers, even if typed into a text field.
+    address: stripEmails(salon.address),
     lat: salon.lat,
     lng: salon.lng,
     rating: salon.rating,
@@ -49,7 +53,9 @@ function decorate(salon, lat, lng, live) {
     priceLabel: salon.price_label,
     tags,
     hours: salon.hours,
-    about: salon.about,
+    about: stripEmails(salon.about),
+    logoUrl: imageUrl(salon.logo_image_id),
+    coverUrl: imageUrl(salon.cover_image_id),
     distanceKm,
     plan: salon.plan || 'free',
     isVerified: !!salon.is_verified,
@@ -161,8 +167,19 @@ router.get('/:id', (req, res) => {
     .all(req.params.id)
     .map((b) => ({ ...b, isAny: !!b.isAny }));
 
+  const photos = db
+    .prepare("SELECT id FROM salon_images WHERE salon_id = ? AND kind = 'photo' ORDER BY position, id")
+    .all(salon.id)
+    .map((p) => ({ id: p.id, url: imageUrl(p.id) }));
+  // Call button: the salon's own number, else the owner's mobile.
+  let phone = salon.phone;
+  if (!phone && salon.owner_user_id) {
+    const o = db.prepare('SELECT phone FROM users WHERE id = ?').get(salon.owner_user_id);
+    phone = o && o.phone;
+  }
+
   const live = liveForSalons([salon]).get(salon.id);
-  res.json({ ...decorate(salon, userLat, userLng, live), services, barbers });
+  res.json({ ...decorate(salon, userLat, userLng, live), phone: phone || null, photos, services, barbers });
 });
 
 // GET /categories — distinct categories with counts
@@ -205,4 +222,16 @@ router.get('/me/favourites', auth(), (req, res) => {
   res.json(rows.map((r) => decorate(r, userLat, userLng, live.get(r.id))));
 });
 
+// GET /salon-images/:id — public picture (logo, cover or gallery photo).
+// Mounted in app.js outside the rate limiter. Image ids never change content,
+// so browsers and Cloudflare may cache them for a year.
+function serveImage(req, res) {
+  const row = db.prepare('SELECT mime, data FROM salon_images WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!row) return res.status(404).json({ error: 'Image not found' });
+  res.set('Content-Type', row.mime);
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(Buffer.from(row.data, 'base64'));
+}
+
 module.exports = router;
+module.exports.serveImage = serveImage;

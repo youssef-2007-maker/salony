@@ -3,4 +3,5 @@
 const serverless = require('serverless-http');
 const app = require('./app');
 
-module.exports.handler = serverless(app);
+// Pictures must go out as binary, not text, or they arrive corrupted.
+module.exports.handler = serverless(app, { binary: ['image/*'] });

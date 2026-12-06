@@ -29,6 +29,10 @@ function resolveBaseUrl() {
 
 export const API_URL = resolveBaseUrl();
 
+// Salon pictures come back as API paths ("/salon-images/12"); this makes them
+// a full address for <Image>.
+export const imageUri = (path) => (!path ? null : /^https?:/.test(path) ? path : `${API_URL}${path}`);
+
 let memoryToken = null;
 
 export async function loadToken() {

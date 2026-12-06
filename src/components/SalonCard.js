@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, View, Text, StyleSheet } from 'react-native';
+import { Pressable, View, Text, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing, typography } from '../theme/colors';
 import { useFavourites } from '../state/FavouritesContext';
 import LiveBadge from './LiveBadge';
+import { imageUri } from '../api/client';
 
 export default function SalonCard({ salon, onPress, wide }) {
   const { isFavourite, toggle } = useFavourites();
@@ -12,9 +13,13 @@ export default function SalonCard({ salon, onPress, wide }) {
   return (
     <Pressable onPress={onPress} style={[styles.card, wide && styles.wide, shadow.card]}>
       <View style={styles.logoWrap}>
-        <Text style={styles.logoText}>
-          {salon.name.split(' ').slice(0, 2).map((w) => w[0]).join('')}
-        </Text>
+        {salon.logoUrl ? (
+          <Image source={{ uri: imageUri(salon.logoUrl) }} style={styles.logoImg} resizeMode="cover" />
+        ) : (
+          <Text style={styles.logoText}>
+            {salon.name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('')}
+          </Text>
+        )}
       </View>
       <View style={styles.body}>
         {(salon.isBoosted || salon.deal) && (
@@ -89,7 +94,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center', justifyContent: 'center',
     marginRight: spacing.md,
+    overflow: 'hidden',
   },
+  logoImg: { width: '100%', height: '100%' },
   logoText: { fontSize: 18, fontWeight: '800', color: colors.primary },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 },
   promotedTag: {

@@ -74,6 +74,11 @@ app.use(morgan(IS_PROD ? 'combined' : 'dev'));
 // posts a base64 selfie. 10mb gives headroom. Everything else stays small.
 app.use(express.json({ limit: '10mb' }));
 
+// Salon pictures: served before the rate limiter (a salon list can load many
+// at once). Paths match the API mounts below.
+app.get(['/api/salon-images/:id', '/salon-images/:id', '/.netlify/functions/api/salon-images/:id'],
+  require('./routes/salons').serveImage);
+
 // Global rate limit — blunt protection against abuse / scraping.
 app.use(
   rateLimit({

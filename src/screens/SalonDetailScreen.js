@@ -7,13 +7,17 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
+  Image,
+  ImageBackground,
+  Linking,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing, typography } from '../theme/colors';
 import ServiceRow from '../components/ServiceRow';
 import { useFavourites } from '../state/FavouritesContext';
-import { api } from '../api/client';
+import { api, imageUri } from '../api/client';
 import { useLocation } from '../state/LocationContext';
 import LiveBadge, { liveDetailsText, updatedAgo } from '../components/LiveBadge';
 
@@ -25,6 +29,7 @@ export default function SalonDetailScreen({ route, navigation }) {
   const [reviews, setReviews] = useState({ summary: null, reviews: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [viewing, setViewing] = useState(null); // photo shown full screen
 
   useEffect(() => {
     let cancelled = false;
@@ -86,10 +91,21 @@ export default function SalonDetailScreen({ route, navigation }) {
   }
 
   const fav = isFavourite(salon.id);
+  const cover = imageUri(salon.coverUrl);
+  const logo = imageUri(salon.logoUrl);
+  const photos = salon.photos || [];
+  const callSalon = () => {
+    if (!salon.phone) return;
+    Linking.openURL(`tel:${salon.phone}`).catch(() => Alert.alert('Call', salon.phone));
+  };
+  const HeaderWrap = cover ? ImageBackground : View;
+  const headerWrapProps = cover ? { source: { uri: cover }, resizeMode: 'cover' } : {};
 
   return (
     <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.header}>
+      <HeaderWrap {...headerWrapProps} style={styles.header}>
+      {cover ? <View style={styles.coverShade} pointerEvents="none" /> : null}
+      <SafeAreaView edges={['top']}>
         <View style={styles.headerInner}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="chevron-back" size={24} color="#fff" />
@@ -103,9 +119,12 @@ export default function SalonDetailScreen({ route, navigation }) {
           </Pressable>
         </View>
         <View style={styles.headerBody}>
-          <Text style={styles.salonName}>{salon.name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {logo ? <Image source={{ uri: logo }} style={styles.logo} /> : null}
+            <Text style={[styles.salonName, { flexShrink: 1 }]}>{salon.name}</Text>
+          </View>
           <Text style={styles.salonMeta}>
-            {salon.category}  ·  {salon.address}
+            {salon.category}{salon.address ? `  ·  ${salon.address}` : ''}
           </Text>
           <View style={styles.statsRow}>
             <View style={styles.stat}>
@@ -129,6 +148,7 @@ export default function SalonDetailScreen({ route, navigation }) {
           </View>
         </View>
       </SafeAreaView>
+      </HeaderWrap>
 
       <ScrollView
         style={{ flex: 1 }}
@@ -154,6 +174,25 @@ export default function SalonDetailScreen({ route, navigation }) {
             ) : null}
           </View>
         ) : null}
+
+        {salon.phone ? (
+          <Pressable onPress={callSalon} style={({ pressed }) => [styles.callBtn, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button" accessibilityLabel={`Call ${salon.name}`}>
+            <Ionicons name="call" size={18} color="#fff" />
+            <Text style={styles.callText}>Call the salon</Text>
+          </Pressable>
+        ) : null}
+
+        {photos.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}
+            contentContainerStyle={{ paddingRight: spacing.md }}>
+            {photos.map((p) => (
+              <Pressable key={p.id} onPress={() => setViewing(imageUri(p.url))}>
+                <Image source={{ uri: imageUri(p.url) }} style={styles.photo} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
 
         {salon.deal && (
           <View style={styles.dealBanner}>
@@ -206,6 +245,13 @@ export default function SalonDetailScreen({ route, navigation }) {
           ))
         )}
       </ScrollView>
+
+      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
+        <Pressable style={styles.viewer} onPress={() => setViewing(null)} accessibilityLabel="Close photo">
+          {viewing ? <Image source={{ uri: viewing }} style={styles.viewerImg} resizeMode="contain" /> : null}
+          <View style={styles.viewerClose}><Ionicons name="close" size={26} color="#fff" /></View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -222,7 +268,18 @@ const styles = StyleSheet.create({
   liveFoot: { marginTop: 4, fontSize: 12, color: colors.textMuted },
   liveTip: { marginTop: 8, fontSize: 13, color: colors.primary, fontWeight: '700' },
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { backgroundColor: colors.primary },
+  header: { backgroundColor: colors.primary, overflow: 'hidden' },
+  coverShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(30,6,15,0.55)' },
+  logo: { width: 52, height: 52, borderRadius: 14, marginRight: 12, backgroundColor: '#fff', borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' },
+  callBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.primary, paddingVertical: 14, borderRadius: radius.md, marginBottom: spacing.md,
+  },
+  callText: { color: '#fff', fontWeight: '800', fontSize: 16, marginLeft: 8 },
+  photo: { width: 220, height: 150, borderRadius: radius.md, marginRight: spacing.sm, backgroundColor: colors.surfaceMuted },
+  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.94)', alignItems: 'center', justifyContent: 'center' },
+  viewerImg: { width: '100%', height: '80%' },
+  viewerClose: { position: 'absolute', top: 48, right: 20 },
   headerInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',

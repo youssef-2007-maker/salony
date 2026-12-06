@@ -7,6 +7,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { liveForSalons, localNow } = require('../lib/live');
+const { normalizeContactPhone, hasEmail } = require('../lib/validate');
 
 const router = express.Router();
 
@@ -158,6 +159,7 @@ router.get('/salons', (req, res) => {
     hours: s.hours,
     isVerified: !!s.is_verified,
     isHidden: !!s.is_hidden,
+    logoUrl: s.logo_image_id ? `/salon-images/${s.logo_image_id}` : null,
     ownerEmail: s.owner_email || null,
     ownerName: s.owner_name || null,
     services: num(s.service_count),
@@ -174,7 +176,7 @@ router.get('/salons', (req, res) => {
 
 // GET /admin/salons/:id — full detail incl. services, customers, recent bookings
 router.get('/salons/:id', (req, res) => {
-  const s = db.prepare(`SELECT s.*, u.email AS owner_email, u.name AS owner_name
+  const s = db.prepare(`SELECT s.*, u.email AS owner_email, u.name AS owner_name, u.phone AS owner_phone
     FROM salons s LEFT JOIN users u ON u.id = s.owner_user_id WHERE s.id = ?`).get(req.params.id);
   if (!s) return res.status(404).json({ error: 'Salon not found' });
   const services = db.prepare('SELECT id, title, duration, details, price FROM services WHERE salon_id = ? ORDER BY price').all(s.id);
@@ -202,6 +204,12 @@ router.get('/salons/:id', (req, res) => {
     isVerified: !!s.is_verified,
     isHidden: !!s.is_hidden,
     chairs: s.chairs,
+    phone: s.phone || null,
+    ownerPhone: s.owner_phone || null,
+    logoUrl: s.logo_image_id ? `/salon-images/${s.logo_image_id}` : null,
+    coverUrl: s.cover_image_id ? `/salon-images/${s.cover_image_id}` : null,
+    photos: db.prepare("SELECT id FROM salon_images WHERE salon_id = ? AND kind = 'photo' ORDER BY position, id").all(s.id)
+      .map((p) => ({ id: p.id, url: `/salon-images/${p.id}` })),
     ownerEmail: s.owner_email || null,
     ownerName: s.owner_name || null,
     services,
@@ -244,6 +252,16 @@ function cleanSalonInput(body, { requireAll }) {
   }
   if (body.isVerified !== undefined) out.is_verified = body.isVerified ? 1 : 0;
   if (body.isHidden !== undefined) out.is_hidden = body.isHidden ? 1 : 0;
+  if (body.phone !== undefined) {
+    if (body.phone === null || String(body.phone).trim() === '') out.phone = null;
+    else {
+      out.phone = normalizeContactPhone(String(body.phone));
+      if (!out.phone) { const e = new Error('Salon phone must be a valid number, e.g. 01012345678 or 0223456789'); e.status = 400; throw e; }
+    }
+  }
+  if (['name', 'address', 'about'].some((k) => hasEmail(out[k]))) {
+    const e = new Error("Don't put an email address in the name, address or about. Customers would see it."); e.status = 400; throw e;
+  }
   if (body.chairs !== undefined) out.chairs = Math.max(1, Math.min(20, parseInt(body.chairs, 10) || 1));
   if (requireAll) {
     for (const k of ['name', 'category', 'address']) {
@@ -270,10 +288,10 @@ router.post('/salons', (req, res) => {
 
     const services = Array.isArray(body.services) ? body.services : [];
     db.transaction(() => {
-      db.prepare(`INSERT INTO salons (id, owner_user_id, name, category, address, lat, lng, hours, about, is_verified, chairs)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      db.prepare(`INSERT INTO salons (id, owner_user_id, name, category, address, lat, lng, hours, about, is_verified, chairs, phone)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         id, owner ? owner.id : null, data.name, data.category, data.address, data.lat, data.lng,
-        data.hours || null, data.about || null, data.is_verified || 0, data.chairs || 1
+        data.hours || null, data.about || null, data.is_verified || 0, data.chairs || 1, data.phone || null
       );
       // Every salon needs an "Any barber" option for bookings, like barber-created salons.
       db.prepare(`INSERT INTO barbers (id, salon_id, user_id, name, initial, tint, is_any)
@@ -352,6 +370,45 @@ router.post('/salons/:id/services', (req, res) => {
 router.delete('/salons/:id/services/:serviceId', (req, res) => {
   const r = db.prepare('DELETE FROM services WHERE id = ? AND salon_id = ?').run(req.params.serviceId, req.params.id);
   if (!r.changes) return res.status(404).json({ error: 'Service not found' });
+  res.json({ ok: true });
+});
+
+// POST /admin/salons/:id/images  { kind: 'logo'|'cover'|'photo', dataUrl }
+// The admin page shrinks pictures before sending them (logo 512px, others
+// 1600px), so each is a few hundred KB at most.
+const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
+const MAX_PHOTOS = 12;
+router.post('/salons/:id/images', (req, res) => {
+  const salon = db.prepare('SELECT id FROM salons WHERE id = ?').get(req.params.id);
+  if (!salon) return res.status(404).json({ error: 'Salon not found' });
+  const { kind, dataUrl } = req.body || {};
+  if (!['logo', 'cover', 'photo'].includes(kind)) return res.status(400).json({ error: 'kind must be logo, cover or photo' });
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m) return res.status(400).json({ error: 'Upload a JPG, PNG or WebP picture.' });
+  if (Buffer.byteLength(m[2], 'base64') > MAX_IMAGE_BYTES) return res.status(400).json({ error: 'That picture is too large (max 1.5 MB).' });
+  if (kind === 'photo') {
+    const n = db.prepare("SELECT COUNT(*) AS n FROM salon_images WHERE salon_id = ? AND kind = 'photo'").get(salon.id).n;
+    if (n >= MAX_PHOTOS) return res.status(400).json({ error: `A salon can have up to ${MAX_PHOTOS} photos. Remove one first.` });
+  }
+  let id;
+  db.transaction(() => {
+    if (kind !== 'photo') db.prepare('DELETE FROM salon_images WHERE salon_id = ? AND kind = ?').run(salon.id, kind);
+    const pos = db.prepare('SELECT COALESCE(MAX(position), 0) + 1 AS p FROM salon_images WHERE salon_id = ?').get(salon.id).p;
+    id = Number(db.prepare('INSERT INTO salon_images (salon_id, kind, mime, data, position) VALUES (?, ?, ?, ?, ?)')
+      .run(salon.id, kind, m[1], m[2], pos).lastInsertRowid);
+    if (kind !== 'photo') db.prepare(`UPDATE salons SET ${kind}_image_id = ? WHERE id = ?`).run(id, salon.id);
+  })();
+  res.json({ ok: true, id, url: `/salon-images/${id}` });
+});
+
+// DELETE /admin/salons/:id/images/:imageId
+router.delete('/salons/:id/images/:imageId', (req, res) => {
+  const img = db.prepare('SELECT id, kind FROM salon_images WHERE id = ? AND salon_id = ?').get(parseInt(req.params.imageId, 10), req.params.id);
+  if (!img) return res.status(404).json({ error: 'Picture not found' });
+  db.transaction(() => {
+    db.prepare('DELETE FROM salon_images WHERE id = ?').run(img.id);
+    if (img.kind !== 'photo') db.prepare(`UPDATE salons SET ${img.kind}_image_id = NULL WHERE id = ? AND ${img.kind}_image_id = ?`).run(req.params.id, img.id);
+  })();
   res.json({ ok: true });
 });
 
